@@ -1,0 +1,1975 @@
+{
+  "date": "2026-12-15",
+  "kept": 30,
+  "reviewed": 180,
+  "min_score": 5,
+  "funnel": {
+    "fetched": 672,
+    "unseen": 274,
+    "llm_candidates": 180,
+    "annotated": 180,
+    "deep_read": 29
+  },
+  "papers": [
+    {
+      "rank": 1,
+      "key": "arxiv:2612.21728",
+      "title": "AuxGeoWAM: Auxiliary Geometry Denoising for World Action Models",
+      "title_zh": "AuxGeoWAM：面向世界动作模型的辅助几何去噪",
+      "score": 9,
+      "bucket": "direct",
+      "domain_fit": 10,
+      "transfer_value": 8,
+      "novelty": 8,
+      "authors": [
+        "ZhiYuan Feng",
+        "Zhenhua Liu",
+        "Yu Deng",
+        "Jianfeng Xiang",
+        "Sicheng Xu",
+        "Qixiu Li",
+        "Sen Ye",
+        "Chengbo Yuan",
+        "Zelong Lv",
+        "Lin Luo",
+        "Jiaolong Yang",
+        "Baining Guo"
+      ],
+      "source": "hf_papers",
+      "arxiv_id": "2612.21728",
+      "url": "https://arxiv.org/abs/2612.21728",
+      "published": "2026-12-15",
+      "tldr": "在 WAM 上增加一个以视觉特征为条件、去噪当前与未来 XYZ 点图的辅助几何扩散分支，用固定非对称注意力只让几何读取视觉特征，训练后推理时移除该分支。",
+      "why": "它证明几何监督可在不改变推理架构的前提下显著提升策略精度（LIBERO 99.25%、RoboTwin 2.0 93.17%），为世界动作模型如何注入 3D 几何先验提供了干净的可复用设计。",
+      "hits": [
+        "H:world action model",
+        "H:WAM",
+        "H:LIBERO",
+        "H:RoboTwin",
+        "C:policy learning",
+        "S:hf_curated"
+      ],
+      "deep": {
+        "problem": "World action models (WAM) 通过联合预测未来视频和动作来学习操作任务，但重建场景外观没有显式约束夹爪、物体与放置目标之间的相对 3D 位置（几厘米的深度误差就会造成抓空或放错）；同时，现有工作使用估计出来的深度或教师特征作为几何监督时，很难判断收益是来自几何监督本身，还是被估计误差掩盖了。",
+        "method": "在 Fast-WAM-Joint / LingBot-VA 的 MoT 骨干外挂一个仅在训练期存在的 Geometry DiT：它遵循 PointDiT，直接在坐标空间用 flow matching 对当前帧与未来帧的 XYZ point map 去噪（每相机做质心减去均值、单一尺度归一化，无效像素不计 loss），条件为视频流视觉特征、噪声水平与语言 embedding。关键设计是固定非对称注意力：geometry query 可读 video K/V，但 video 与 action query 永远不能读 geometry token；因此几何 loss 只通过反传的梯度去正则骨干的视觉特征，不引入前向依赖。推理时整条 Geometry DiT 及其投影被移除，输入与解码流程完全不变，部署时无需深度。Geometry DiT 由 Wan2.2 Video DiT 权重初始化，loss 为 L_total = L_WAM + λ_geo·L_geo。",
+        "key_contributions": [
+          "提出训练专用的辅助几何分支：用非对称注意力让 XYZ 去噪 loss 只通过反传监督骨干视觉特征、不污染前向路径，部署时可整支移除",
+          "在完全相同的三个 RGB 视角下，真值 XYZ 监督把 RoboTwin 10 任务平均成功率从 64.75% 提升到 73.20%（+8.45），而 VGGT-Ω 融合特征在加入 wrist 视角目标后反而从 69.95% 掉到 67.90%，说明几何监督的收益会被教师重建误差掩盖",
+          "仿真上达到 LIBERO 99.25%、RoboTwin 2.0 平均 93.17%（Clean 93.80 / Random 92.54），均为表中最好平均；LIBERO-Plus 零适配 74.72% 超过 Fast-WAM-Joint 6.35 个点",
+          "G1 真机四任务 75.0% 全任务成功率，比最强 baseline 高 22.5 个点，且不下调模型即可在桌面降低 6cm / 更换纹理下保持 67.5% / 68.75%"
+        ],
+        "sim_benchmarks": [
+          "LIBERO",
+          "LIBERO-Plus",
+          "RoboTwin 2.0"
+        ],
+        "real_robot": "AGIBOT G1 双臂机器人 + 头相机与双腕相机 RGB；4 个 right-arm pick-and-place 任务（葡萄汁、绿色薯片袋、芒果、黄色糖果袋 → 放入毛毡袋），每任务 20 trials 共 80 trials；训练数据为自采集 3,712 条 stage-1 episodes（544,896 帧）、其中 1,973 条带完整头相机深度构成 stage-2，几何监督只用实测头相机深度（经 LingBot-Depth 处理）",
+        "datasets": "真机为自采集的 Supermarket + PickPlace 数据（3,712 episodes，940 条不同指令文本）；仿真为 LIBERO 与 RoboTwin 2.0 官方 demonstrations（重放以获取 GT depth 与相机内外参）；backbone 初始化自 LingBot-VA 预训练 checkpoint，Geometry DiT 初始化自 Wan2.2 Video DiT",
+        "results_headline": "LIBERO 99.25%（1985/2000，vs Fast-WAM-Joint 98.50）、RoboTwin 2.0 平均 93.17%（vs 90.60，+2.57）；LIBERO-Plus 零适配 74.72% vs 68.37（其中 sensor noise 56.03→82.01，+25.98 点）；仅用 Clean 训练时 Random 上 13.46% vs 6.66%（+6.80）；真机 75.0% vs π0.5 52.5% / LingBot-VA 50.0%",
+        "baselines": [
+          "Fast-WAM-Joint",
+          "Fast-WAM",
+          "4D-WAM",
+          "LingBot-VA",
+          "π0.5",
+          "X-VLA",
+          "Spatial Forcing",
+          "Motus",
+          "X-WAM",
+          "WAM4D",
+          "GeoSem-WAM",
+          "MECo-WAM",
+          "RGF-WAM",
+          "WorldVLA",
+          "VGGT-Ω（教师特征监督对比）"
+        ],
+        "limitations": "结论强依赖于高质量几何目标：仿真用 GT depth、真机用实测头相机深度（且只用头相机、腕相机无深度目标），未证明在仅有单目 RGB、须自行估计几何的场景下还能保持同样收益；此外 LIBERO 上相对 Fast-WAM-Joint 仅 +0.75 点，提升幅度随骨干变强而收窄，训练期还引入了一整条额外的 DiT 分支算力开销。",
+        "code_release": "论文未提",
+        "relevance_detail": "这是非常贴近你当前 V3/LWv2 的研究：它给出了一条「在 VLA/WAM 骨干上挂训练期辅助预测分支、只靠梯度回传塑形、推理时摘掉」的完整设计范式，并把它做成比未来外观预测更贴近动作的空间监督（XYZ point map）。最值得借鉴的是两点：(1) 固定单向注意力掩码（Fig. 3）从架构上杜绝几何 token 泄漏到 policy 前向路径，可直接换到你的 latent future prediction 里作为防止 predictor 依赖 target 侧信息的硬约束，配合 JEPA 式 predictor/target 设计避免表征坍缩；(2) Sec. 3.6 / Table 5 与 Appendix A.4（Table S2）用同一组三个 RGB 视角做了「GT XYZ vs VGGT-Ω 特征」的对照，明确指出 wrist 视角加监督在 GT 下 +2.95 点、在教师特征下 -2.05 点，因为 VGGT-Ω 腕部深度 MAE 达 4.63–6.45 cm、AbsRel 17.65–21.50%，这正提醒你在 RoboTwin 上做辅助监督消融时不能把监督有效性和估计误差混为一谈。另外它对推理时辅助分支可完全删除、输入与解码流程不变的坚持，也直接回答了你项目里「action head 挂哪里、额外分支要不要进部署图」的问题。",
+        "followup": "重点读 Sec. 2.3 与 Fig. 3 的非对称注意力掩码定义、Sec. 3.6 + Table 5 的监督目标对照消融，以及 Appendix A.1（geometry flow matching loss 形式、Wang2.2 DiT 初始化、per-camera 归一化）和 Appendix A.4 / Table S2 的 VGGT-Ω 深度误差分析。"
+      }
+    },
+    {
+      "rank": 2,
+      "key": "arxiv:2612.21161",
+      "title": "Which VLAs Learn a Grasp That Transfers to New Object Positions?",
+      "title_zh": "哪些 VLA 学到了可迁移到新物体位置的抓取?",
+      "score": 9,
+      "bucket": "direct",
+      "domain_fit": 9,
+      "transfer_value": 8,
+      "novelty": 8,
+      "authors": [
+        "Zhengcheng Shen",
+        "Florian Fleckner",
+        "Jiaming Wang",
+        "Van Minh Do",
+        "Volodymyr Shcherbyna",
+        "Huajian Zeng",
+        "Jens Lambrecht",
+        "Linh Kastner"
+      ],
+      "source": "arxiv",
+      "arxiv_id": "2612.21161",
+      "url": "http://arxiv.org/abs/2612.21161v1",
+      "published": "2026-12-13",
+      "tldr": "提出模块化评测框架 Sketch,把目标定位与接近交给 harness、只让策略执行抓取,发现 LIBERO-PRO 上崩溃的 8 个策略中 6 个更强地编码机器人自身位置而非目标物体。",
+      "why": "它把端到端失败拆解为可归因的阶段,并指出位置捷径是 VLA 泛化失败的主因,直接可用于诊断和设计更稳健的 VLA 训练与评测。",
+      "hits": [
+        "H:VLA",
+        "H:vision language action",
+        "H:vision-language-action",
+        "H:LIBERO",
+        "M:grasping"
+      ],
+      "deep": {
+        "problem": "VLA 在 LIBERO-PRO position swap 上从 96.8-100% 崩到 0-18%，但端到端分数无法区分到底是“抓取技能本身不泛化”还是“接近阶段的位置记忆失败”。论文要问：哪些 VLA 真正学到了能迁移到新物体位置的抓取能力。",
+        "method": "提出 SKETCH 模块化评测框架，分四层(Planner / Grounding / Skills / Verification)：用 SAM 2 + 深度手腕相机弧扫把 sketch 圈出的物体转成度量坐标，规则规划器调用 move_to 把夹爪送到物体 6cm 内，仅把 vla_pick 交给被测 VLA(抬升 5cm 即成功)，随后 harness 接管搬运与放置并按 benchmark 自身 goal predicate 判分，同时单列 Lifted 与 S|L。配套两类诊断实验：(1) hover test——把夹爪摆到移动后的目标上方渲染帧 Q，与“同物体原位置帧 A”“同位置帧 B”比较 embedding 相似度，并分解前 5 步预测动作的“朝目标 / 退回训练位置”分量；(2) 输入干预——只改 reported robot state(±10cm)或把 scene 相机与 wrist 相机来自不同位置交叉配对，测动作跟随哪个输入。",
+        "key_contributions": [
+          "标准化评测协议 SKETCH：把局部 pick 从 approach/transport/placement 中隔离，grounding、搬运、放置、验证对所有策略固定，可区分“端到端失败”与“抓取失败”。",
+          "八条策略在相同 harness 下差距高达 65 点：端到端仅 0-18%，harness 内最终任务成功率 21-87%，Lifted 29-94%；说明端到端崩溃大多发生在抓取之外。",
+          "行为与输入干预证据把差的迁移性归因到位置依赖的动作预测：6/8 策略的 action head 输入更编码机器人位置而非目标物体，X-VLA 跟随 10cm 状态扰动的 66%，VLA-Adapter 从 scene 相机读取自身位置的系数 +0.67。",
+          "π0.5 案例：可迁移抓取在约 2 epoch(6k steps)内出现，且约 5 条/物件的示教即可(73%)；真机上同样呈现“近处能抓、从 ready pose 到不了”的分离。"
+        ],
+        "sim_benchmarks": [
+          "LIBERO-Object",
+          "LIBERO-PRO (position swap)",
+          "LIBERO-PRO (task cell)"
+        ],
+        "real_robot": "Franka arm，从三个海绵中抓起指定目标海绵(仅需稳定抬离桌面 10cm)，π0.5 + LoRA 微调，front + wrist 相机 224px，batch 24、chunk 10、MoveIt IK；全量 20 条示教(三个海绵每回合随机重摆，覆盖全部 9 个格子)：3k steps 近处起始 15/20、ready pose 8/20；仅 4 条示教(目标全在左上格)时 1k steps 近处 10/20、ready pose 0/20，而 3k steps 两种条件均 0/20。",
+        "datasets": "LIBERO-Object 的 500 条示教(10 任务 ×50 条)用于 π0.5 LoRA 微调；低数据实验含 100-250 条子集(1-25 条/物件)；真机自采 20 条示教。评测用 LIBERO-PRO position swap 与 task cell，并额外发布作者自己生成的 scene 文件(该 cell 无固定 seed)。",
+        "results_headline": "八条策略在原版 LIBERO-Object 上 96.8-100%、在 position swap 端到端仅 0-18%，但 harness 下最终任务成功率为 21-87%(π0.5 LoRA 86.8 [83.6,89.5]、π0.5 82.0、OpenVLA-OFT 71.0、SimVLA 68.0、VLA-Adapter 50.0、UniVLA 45.0、probe 39.0、X-VLA 21.0)，Lifted 率 29-94%；不依赖 VLA 的 GraspGen 基线为 60%(on-spot 96.7 / off-spot 44.3)，仅两条 π0.5 超过它 22-27 点；面向目标的净运动量与 off-spot 成功率相关 ρ=0.91 (p=0.003)。",
+        "baselines": [
+          "π0.5 (released LIBERO ckpt)",
+          "π0.5 + LoRA (ours)",
+          "OpenVLA-OFT",
+          "SimVLA",
+          "VLA-Adapter",
+          "UniVLA",
+          "Probe (DINOv2 ViT-B/14 + MLP, task-index, 无语言)",
+          "X-VLA",
+          "GraspGen (无 VLA 的抓取生成器参照)"
+        ],
+        "limitations": "只在一个 simulator 的一个 suite 加极小规模真机验证；SAM 2 会误定位物体(swap 50 回合中 ketchup 错 26 次)；八条策略差异不止架构，Sec. IV-C 的关联分析是相关性的、非因果，且净运动量只在第一个 action chunk 上测、未在闭环中测。",
+        "code_release": "论文称将发布 harness、评测脚本与 swap / task-cell 场景文件，但正文未给出 github URL。",
+        "relevance_detail": "直接击中 V3/LWv2 关心的“action head 挂在哪、latent 编码了什么”：Fig. 3a 显示 6/8 策略的 action-head 输入表征里机器人位置比目标物体更强(仅 6-24% 比较选中物体，两条 π0.5 为 54%/58%)，且作者发现唯一与 harness 成功率相关的表征指标就是“action head 输入端能否区分外观相似但动作相反的帧”(ρ=0.74, p=0.046)，而线性 CKA 相对基座的变化量反而不排序(ρ=-0.67)——这对 JEPA 式未来 latent 预测的目标设计与 action head 位置选择提供了可直接复用的诊断指标；Fig. 5 的 state 扰动 + 双相机交叉配对是廉价、可移植的表征探针，可用来检测 latent world model 是否记住了训练位置而非物体；Sec. IV-E 关于 2 epoch / 5 条示教即出现可迁移抓取的结果，也提示小样本下“动作记忆”和“技能学习”收敛速度不同。",
+        "followup": "重点看 Table I(harness / Lifted / S|L / on-spot-off-spot 分解)与 Sec. IV-C、IV-D、Fig. 3 和 Fig. 5 的 hover test 与输入干预设计，这些是可搬到 V3/LWv2 latent 诊断上复用的部分；Sec. IV-E 的 2k vs 12k steps、1-25 条/物件曲线也值得细看。"
+      }
+    },
+    {
+      "rank": 3,
+      "key": "arxiv:2612.19163",
+      "title": "JEPAGeneralist: Generalizing Action-Conditioned Latent World Models with Video Model Rewards",
+      "title_zh": "JEPAGeneralist:用视频模型奖励泛化动作条件潜世界模型",
+      "score": 9,
+      "bucket": "direct",
+      "domain_fit": 10,
+      "transfer_value": 9,
+      "novelty": 8,
+      "authors": [
+        "Haichao Zhang",
+        "Yijiang Li",
+        "Shwai He",
+        "Van Thanh Le",
+        "Nuno Vasconcelos",
+        "Yun Fu"
+      ],
+      "source": "arxiv",
+      "arxiv_id": "2612.19163",
+      "url": "http://arxiv.org/abs/2612.19163v1",
+      "published": "2026-12-08",
+      "tldr": "将可控视频世界模型作为同动作环境随机化器构建离线运动奖励库,只蒸馏冻结 JEPA 编码器下 patch 级时间差分作为运动奖励,同时用真实未来潜变量锚定预测,从而把通用运动先验迁移到高效的动作条件 JEPA 预测器。",
+      "why": "它直接针对 V3/LWv2 的核心问题——动作条件潜预测的泛化与预测器/目标设计,并给出一个可复用的方案:不蒸馏生成潜变量(会混入内容与伪影),而是只蒸馏时间差分运动奖励,且推理时无需视频生成。",
+      "hits": [
+        "H:world model",
+        "H:video world model",
+        "H:action-conditioned prediction",
+        "M:JEPA",
+        "M:latent world",
+        "M:future prediction"
+      ],
+      "deep": {
+        "problem": "JEPA 式 latent world model 的视觉 encoder 能靠大规模视频预训练获得通用先验,但动作条件化的 predictor 只能在窄小的具身数据集上训练,成为跨任务/跨动作泛化的瓶颈;而视频 world model 虽有通用运动先验,却因像素级 rollout 太贵无法在线使用,且与 latent 动作预测缺少接口。",
+        "method": "提出 JEPAGeneralist:把未来 latent 预测分解为 content 分支 Pc(h≤t)(source-conditioned 内容续写)与 dynamics 分支 Pd(h≤t, a)(动作诱导的动力学残余),再用 content-anchored cross-attention 融合模块 Fψ(内容 token 作为 Q,动力学 token 作为 K/V)输出 ĥt+1:t+T。冻住的可控视频 world model(VACE 风格视觉控制,把动作渲染成 skeleton/trajectory)充当 same-action environment randomizer,离线批量生成未来视频并用冻结 JEPA encoder 编码,存成 offline motion-reward bank;监督时只用生成 latent 的 patch-level 时间差分 ∆h̃ 作为 motion reward(LMR),不把生成 latent 当绝对目标;最终损失 L = L_real + λMR·LMR(λMR=0.1,先 10 epoch real-only warmup),MSE + cosine。推理时完全不需要视频生成模型,只跑轻量 latent predictor;此外训练 schema-conditioned IDM probe 做 action recoverability 评估。",
+        "key_contributions": [
+          "系统论证并形式化动作条件 JEPA latent world model 的泛化瓶颈在 predictor 而非 encoder,给出 held-out 具身类别(held-out subtask)评测设定,并给出式(1)说明直接蒸馏生成 latent 会引入 cgen−csrc 的内容偏置。",
+          "content–dynamics 分解的 action-conditioned JEPA predictor,主变体用 Cross-Attn 融合 + 冻结 JEPA latent manifold 校准,另给 GatedAdd 变体暴露出 calibration–recoverability 权衡。",
+          "把冻结可控视频 world model 当 same-action 环境随机化器,离线构建 motion-reward bank,只蒸馏 patch-level 时间差分(Aligned Gen∆)而不把生成未来当绝对目标。",
+          "在 EgoDex / BAIR pushing / Physion 上做 latent 预测、action sensitivity、IDM action recoverability、物理接触 readout 多套评估与充分消融,证明增益不是普通时序平滑带来的。"
+        ],
+        "sim_benchmarks": [
+          "Physion(合成物理接触预测基准)"
+        ],
+        "real_robot": "未做真机实验;全部为离线数据集评估:EgoDex(人类第一视角灵巧操纵视频,官方 111 任务 test split 含 3,243 episodes、其中 2,525 episodes 来自 102 个训练未见任务)、BAIR robot pushing 视频、Physion 合成视频",
+        "datasets": "EgoDex(主训练/泛化集)、BAIR robot pushing、Physion;encoder 用冻结 V-JEPA2(V-JEPA 系视频预训练),视频先验来自冻结可控视频 world model(如 VACE);无 OXE/DROID 直接训练",
+        "results_headline": "EgoDex 三 held-out subtask 上 IDM PCK@0.05 从 V-JEPA2 AC 的 0.33 提到 0.40(ADE 0.10→0.09,assemble square table 子任务 PCK 0.5707→0.6800);BAIR 上 MSE 4.6027→4.4828、R@1 0.2474→0.3464,shuffle sensitivity 从 V-JEPA Predictor 的 0.0000 提到 0.1910;Physion contact acc 0.7408→0.7817、ROC-AUC 0.8213→0.8622;但在官方 111 任务全测试集上仅微幅胜出(ADE 0.090111→0.089947,PCK 0.295200→0.295222)。",
+        "baselines": [
+          "V-JEPA2 AC Predictor",
+          "V-JEPA2 + MLP",
+          "DINO-WM",
+          "DINOv2 + AC MLP",
+          "V-JEPA observed-only",
+          "V-JEPA + MLP",
+          "V-JEPA Predictor",
+          "消融:Basic / GenAbs / Factorized / Cross-Attn / GatedAdd / Aligned Gen∆ / Shuffled Gen∆ / Real-∆ Aux"
+        ],
+        "limitations": "全程没有任何下游 policy 或 planning 闭环评测,泛化增益只通过 IDM probe readout 与 latent 指标间接衡量;在官方 111 任务全测试集上相对 V-JEPA2 AC 提升极微弱(ADE/FDE 仅降约 0.0002~0.0007),说明真正跨任务泛化收益有限;Table 5/7 显示 Aligned Gen∆ 会牺牲 MSE 与 ∆Err 换取动作结构,且必须在离线预先生成大规模视频 bank,成本隐藏在训练前。",
+        "code_release": "论文未提",
+        "relevance_detail": "直接命中 V3/LWv2 的核心议题:动作条件化 latent 预测器怎么设计、监督目标放哪。关键可迁移点是 Sec 3.2 的分解 h_real = c_src + d(a) + ε 与式(1)的偏置分析——生成 latent 里内容项 c_gen 与真实源不匹配时,任何绝对蒸馏都会把 c_gen−c_src 灌进预测器;对应解法是只蒸馏 patch-level 时间差分 Aligned Gen∆(Sec 3.3),这正是 predictor/target design 的一个干净答案。Table 5 显示 GenAbs(绝对生成蒸馏)几乎不降 ∆Err(11.214→11.216),而 Cross-Attn+Aligned Gen∆ 达到最低 MSE(5.9177)/∆Err(11.172);Table 5 的 GatedAdd 变体(MSE 6.2485 但 PCK 0.4222、shuffle sens 0.1815)揭示 latent calibration 与 action recoverability 的权衡,提示 action head 挂接位置可能影响这一权衡。Table 7 的 auxiliary-source audit(Aligned Gen∆ vs Real-∆ vs source-shuffled,3 seed,shuffle sens 0.1558 vs 0.1114/0.1218,且 Real-∆ 的梯度比更大 0.2329 vs 0.1848)是排除『只是加了个辅助正则』这一替代解释的好范式,可直接用于我们区分 motion reward 与普通 temporal smoothing 的消融。局限是它只做 readout 评估,没有把预测 latent 接到策略上闭环验证。",
+        "followup": "重点看 Sec 3.2 的式(1)内容偏置推导、Table 5 的 GenAbs / Aligned Gen∆ / Real-∆ 对比、Table 7 的 3-seed auxiliary-source audit,以及附录 C 对各变体与 cross-attn vs gated-add 融合的细节定义。"
+      }
+    },
+    {
+      "rank": 4,
+      "key": "arxiv:2612.20225",
+      "title": "Deletion Tuning for JEPA World Models: Subtractive Adaptation for Robot Control",
+      "title_zh": "Deletion Tuning for JEPA 世界模型:面向机器人控制的减法式适配",
+      "score": 9,
+      "bucket": "direct",
+      "domain_fit": 9,
+      "transfer_value": 9,
+      "novelty": 8,
+      "authors": [
+        "Jonathan Gallagher"
+      ],
+      "source": "arxiv",
+      "arxiv_id": "2612.20225",
+      "url": "http://arxiv.org/abs/2612.20225v1",
+      "published": "2026-12-12",
+      "tldr": "对预训练 RoboJEPA 预测器只学习 MLP 上投影的 0/1 二值掩码、不改任何权重，在 LIBERO 上以删除不到 1% 权重达到 FFT 96.7%–98.5% 的增益且遗忘更少。",
+      "why": "它直接回答 JEPA 世界模型在新视角/光照下是否只是被干扰回路遮蔽了可复用动力学，并给出减法式适配的规模律与删除集中位置，对 V3/LWv2 的预测器适配与表征坍缩/干扰分析有直接参考价值。",
+      "hits": [
+        "H:world model",
+        "H:LIBERO",
+        "H:DROID",
+        "M:JEPA"
+      ],
+      "deep": {
+        "problem": "预训练的机器人 latent world model(如 RoboJEPA)在相机视角、光照、几何发生变化的新域部署时 zero-shot 精度急剧下降;而现有的 FFT / LoRA 都是加性权重扰动,在多步自回归 rollout 中会腐蚀源域物理先验、造成灾难性遗忘。论文追问:大 world model 是否真的缺少下游任务所需的表征,还是可复用动力学只是被干扰回路遮蔽了。",
+        "method": "冻结 RoboJEPA predictor(300M–4B,冻结 V-JEPA 2.1 ViT-G/384 编码器 + 因果时空 Transformer)的全部权重,仅在 MLP up-projection 上学一个 elementwise 二值 mask(每个权重一个 FP32 gate logit,训练时用退火 sigmoid σ(α(n)G),推理时硬阈值 1[G>0] 折进 W0)。初始化用 Wanda saliency 把最低 1/2048 的权重 logit 下移 3σ,训练目标为 teacher-forced 单步 + K=2 步自回归 latent L1,外加线性衰减的 Frobenius 能量保留正则(λ=1e-5),通过重算 gate 激活在单张 40GB A100 上完成 4B 训练。闭环控制用 latent 空间 CEM MPC(4-DoF 动作 Δx,Δy,Δz,Δg,以 ∥ĥ_{t+1}−h_g∥_1 为代价)。",
+        "key_contributions": [
+          "纯减法适配的 scaling law:从 300M 到 4B,恢复 FFT 增益的比例从 54.9% 单调升至 98.5%,而删除权重比例在固定 LR 下从 1.77% 单调降到 0.94%(MLP up-proj 内 5.44%→2.61%)",
+          "揭示「参数量不等于遗忘」:4B Deletion(α≤300)与 r=16 LoRA 在参数预算上几乎相同(~0.9%),但 DROID-100 遗忘比 FFT 少 5.5×、比 LoRA r=16 少 3.3×,且 15 步 rollout 误差反超 FFT 14.0%",
+          "删除位置高度结构化:删除集中在 predictor 最后三分之一块(4B 为均值的 1.55×,Block 48 峰值 1.90×),三个独立种子/三个 LIBERO suite 都指向 Block 48,种子间 mask 重叠是随机的 12.2–12.7×",
+          "闭环可用且零推理开销:mask 折进权重后无额外 FLOPs,单任务压缩 mask 仅 33.0–41.2 MiB(比 FFT 小 176–218×),MuJoCo CEM 到达误差从 20.57 cm 降到 5.13–5.34 cm,与 FFT 的 4.96 cm 通过 ±1.0 cm TOST 等效检验"
+        ],
+        "sim_benchmarks": [
+          "LIBERO-SPATIAL",
+          "LIBERO-GOAL",
+          "LIBERO-10",
+          "LIBERO (MuJoCo CEM 闭环到达/多子目标 pick-and-place)"
+        ],
+        "real_robot": "未做真机实验。源域保持性只在 40 条公开 DROID RLDS 轨迹上做离线探测(primary left exterior 相机,15 Hz 降采到 1.25 Hz,106 个 8-frame clip / 112 个 16-frame rollout clip);论文明确指出 physical Franka 试验是下一步。",
+        "datasets": "预训练:RoboJEPA predictor 在多 embodiment 数据(含 DROID)上预训练;适配:LIBERO-SPATIAL / GOAL / 10 每 suite 10×50 条 demo,按任务划分为 40/5/5 的 train/dev/test;源域遗忘评估:DROID-100(40 条轨迹,注意与预训练有重叠)。",
+        "results_headline": "4B 下仅删除 0.94% 总参数(LIBERO-SPATIAL 3 种子均值),在 held-out test rollout 上拿到 FFT 增益的 98.5%(GOAL 96.7%、LIBERO-10 98.5%),test L1 从 Zero-Shot 的 13.09 降到 5.57(FFT 5.46、LoRA r=16 5.53),DROID-100 遗忘仅 0.74 vs FFT 4.06,15 步 rollout L1 10.29 优于 FFT 11.96。",
+        "baselines": [
+          "Zero-Shot (frozen predictor)",
+          "Random Delete (size-matched random mask)",
+          "Wanda Init (step-0 mask, 开环负控制)",
+          "LoRA r=4 (全尺度)",
+          "LoRA r=16 / r=64 (4B, 参数匹配)",
+          "Full Fine-Tuning"
+        ],
+        "limitations": "作者承认未能把二值置零本身与「只改 MLP up-projection / 稀疏先验」这些设计选择解耦;FP32 gate logit 训练显存 35.0 GiB 高于 LoRA 的 15.0 GiB;1.0 s H=1 CEM 到达已接近步数下限(4.5–5.3 cm 挤在一起),pick-and-place 完成率仅 0–16%(oracle 80%),需要 H>1 的长视野 MPC 才能把 15 步 rollout 优势转成任务成功率;源域遗忘只是在与预训练重叠的 40 条 DROID 轨迹上离线探测。",
+        "code_release": "论文未提",
+        "relevance_detail": "这是 JEPA 式 latent world model 下游适配的直接工作,与 VLA 内嵌 latent world prediction 的问题高度同构:它给出「不引入新参数、只做减法抑制干扰回路」这一与 LoRA/FFT 正交的适配轴,并证明适配信号高度集中在 predictor 最后三分之一(4B 的 Block 48,三个 suite 全部收敛到同一块,mask 重叠 12.2–12.7× 随机)——这对 LWv2 里「在哪里挂可训练模块 / action head」「如何在不破坏源域动力学先验的前提下适配新域」是可直接用的经验证据(见图 5a 与附录图 6),也提供了一个廉价诊断:如果下游适配主要靠删少数 late-block 权重即可恢复 98.5% 增益,说明预训练表征已足够,瓶颈在读出而非表征。另外 15 步自回归 rollout 上减法优于加法 14.0%,对多步 latent rollout 的漂移问题值得对照 V3/LWv2 的 multi-step 训练目标。",
+        "followup": "重点看 Table 1 + Table 4(跨尺度恢复率与 15 步 rollout)、Table 5/6(稀疏度与单种子范围)、Figure 3(遗忘-步数 plateau vs 加性漂移)与附录 Figure 6(Block-48 跨 suite 收敛与 mask 重叠),Section 4.2 的 Δact / Δcopy 动作条件保持性诊断可直接复用。"
+      }
+    },
+    {
+      "rank": 5,
+      "key": "arxiv:2612.20875",
+      "title": "Fast World Models Without Losing Sight of Objects",
+      "title_zh": "不丢失物体细节的快速世界模型",
+      "score": 9,
+      "bucket": "direct",
+      "domain_fit": 9,
+      "transfer_value": 8,
+      "novelty": 8,
+      "authors": [
+        "Xingdong Li",
+        "Junyu Chen",
+        "Jiaxiang Zhou",
+        "Fangming Zhao",
+        "Xiaofei Yue",
+        "Ziming Zhao"
+      ],
+      "source": "arxiv",
+      "arxiv_id": "2612.20875",
+      "url": "http://arxiv.org/abs/2612.20875v1",
+      "published": "2026-12-13",
+      "tldr": "提出 StreamST-WM，将感知与动力学解耦：用特征金字塔 tokenizer 把每个物体跟踪为像素对齐的 tube 并压缩成紧凑 token，再用因子化预测器一次前向预测整个规划时域，在遮挡 2D 操作与 3D 多物体 rollout 上比 slot-based JEPA 快约 30 倍且遮挡位姿误差降低六倍。",
+      "why": "它直接针对 JEPA 式潜空间世界模型中“规划速度 vs 物体级细节”的取舍，用紧凑物体 token 加单次前向预测解决，对 V3/LWv2 的 predictor/target 设计与动作头挂载位置有具体可借鉴的工程结论。",
+      "hits": [
+        "H:embodied agent",
+        "H:world model",
+        "M:JEPA",
+        "M:joint embedding predictive",
+        "M:latent world",
+        "M:object-centric",
+        "C:planning"
+      ],
+      "deep": {
+        "problem": "现有 latent JEPA 世界模型在规划速度与物体级细节之间被迫权衡：object-centric 模型保留物体但规划慢（每步调一次 AR predictor + CPU Hungarian 匹配）、且在 14×14 ViT patch 网格上被 occluder 混叠而丢失位姿；holistic 模型（单向量）规划快但在遮挡下丢失物体。论文论证这一权衡并非必然，因为两个瓶颈产生于不同阶段、需要不同 inductive bias。",
+        "method": "提出 StreamST-WM（2.71M 参数、11MB FP32），把感知与动力学解耦：(1) 在线多尺度金字塔 tokenizer：只有新帧 It 过 2D Res-FPN（C2–C4, stride 2/4/8, width 96），P2 细节层 + P3 粗层写入 FIFO 缓存（Tw=6）避免重编码整个 3D 窗口；循环 slot memory 用 projected-replacement 写回，L=3 层 grouping 在粗层 P3 上做窄窗口 cross-attention，再由 time-conditioned MLP mask kernel 卷 P2 得到软 mask（对应像素对齐 object tube）；(2) 61D 混合 token：32D mask-pooled 外观 + 22D 几何（box 归一化统计 + F=4 dyadic sin/cos Fourier 波段 + 可见性 v）+ 7D 尺度/平移不变 2/3 阶中心矩（3 阶偏度破 180° 歧义），遮挡时因果保持最近可见几何并置 v=0；(3) 0.90M factorized predictor 交替做因果时间 attention 与双向 slot attention（O(T+S) 而非 O((TS)^2)），一次前向并行预测全部 H 步（对静态 anchor zt 的零初始化残差），目标为多步 latent MSE；(4) 在 GPU 上缓存 K!（K≤6）置换表，用一次 gather 做精确 exact slot matching，避免 host-CPU 同步。Tokenizer 离线用 simulator mask 或 prompt-free SAM 2.1 伪 mask 训练（focal-BCE+Dice、coarse、PCA 外观、kinematic 项），测试时纯 RGB 推理。",
+        "key_contributions": [
+          "诊断：用单因素对照把 object-centric JEPA 的速度瓶颈（AR predictor + CPU Hungarian）与遮挡瓶颈（粗 patch 网格的 inductive bias）定位到 tokenizer 与 dynamics 两个独立阶段。",
+          "Pyramid tokenizer：缓存 (2+1)D 多尺度金字塔 + 递归 slot memory 组成的像素对齐 object tube，遮挡下把 T-block 位姿误差从 29.9° 降到 4.7°（6.4×）、centroid MAE 1.38→0.31 px，且 tokenizer 1.81M（比同监督 ViT 控制小 12.8×）。",
+          "规划栈：紧凑 61D token + 单次前向并行 horizon predictor + GPU 上 K! 精确匹配，单次 CEM 迭代 15.2 ms，比 VideoSAUR+C-JEPA（469.5 ms）快 30.9×，完整 plan 0.46 s vs 14.1 s。",
+          "消融证明 61D token 中的显式几何/矩通道是 latent L2 planning cost 对位姿敏感的必要条件：去掉后 clean PushT 从 92.0% 掉到 44.0%。"
+        ],
+        "sim_benchmarks": [
+          "PushT（含竖条遮挡变体）",
+          "OGBench Cube-Double",
+          "MOVi-C",
+          "CLEVRER"
+        ],
+        "real_robot": "未做真机实验（全部实验在仿真中、单张桌面级 RTX 3060 Ti 上完成）",
+        "datasets": "PushT（clean 18,685 episodes；遮挡 2,000 episodes，竖条覆盖 12% 画面宽度）、OGBench Cube-Double（500 train / 100 val episodes）、Kubric MOVi-C 完整 split（9,737 train / 250 val videos，11 slots）、CLEVRER（128 帧视频）。无大规模预训练，tokenizer 离线由 simulator mask 或 prompt-free SAM 2.1 伪 mask 监督（伪 mask 与 GT tube IoU 0.700 train / 0.630 val）。",
+        "results_headline": "遮挡 PushT 闭环成功率 59.3±5.7%（3 个训练种子，178/300）vs ViT-MaskSup 51.3±3.8%、Single-Scale C4 52.7±5.1%（McNemar p=0.015 / 0.031），SAM 2 伪 mask 变体 48.0%，远高于 VideoSAUR+C-JEPA 35.3%、Fast-JEPA 18.0%、LeWM 16.0%；同监督 clean PushT 87.3% 逼近 9.7× 更大的 C-JEPA 88.7%；OGBench 20 步开环 3D 误差 3.18 cm（ViT 控制 3.53、LeWM 8.91、Fast-JEPA 65.01）；单迭代 15.2 ms、30.9× 加速、参数量 2.71M 比 baseline 小 7–10×。",
+        "baselines": [
+          "VideoSAUR+C-JEPA",
+          "C-JEPA",
+          "LeWM (LeWorldModel)",
+          "Fast-JEPA",
+          "DINO-WM",
+          "OC-DINO-WM",
+          "OC-JEPA",
+          "ViT-MaskSup-WM（同监督 frozen DINOv2 ViT-S/14 控制）",
+          "Single-Scale C4（同监督单尺度控制）"
+        ],
+        "limitations": "作者承认：闭环成功率在训练种子间波动 4–6 个点，三次训��中有一轮所有匹配模型打平；ViT 对照冻结 DINOv2（未试微调 ViT），也未做完全遮挡基准；解析矩假设刚体，前景裁剪切掉全局深度线索（MOVi-C depth err 1.40 vs ViT 1.33）；完整 CEM plan 仍约 0.5 s，OGBench 30 episode 闭环 replay 无法区分方法，全部实验限于仿真、无真实机器人。",
+        "code_release": "论文未提",
+        "relevance_detail": "直接相关：这是一个 object-centric JEPA world-action model，核心问题正是你当前 V3/LWv2 关心的 latent 未来预测中的 predictor/target 设计与规划速度。最有价值的是对『感知与动力学应使用不同 inductive bias』这一分离式诊断，以及 Table 5 Block 3 的反直觉消融——把 61D target 里的显式几何/Fourier/矩通道删掉后，latent L2 planning cost 对位姿失去敏感性，clean PushT 从 92.0% 崩到 44.0%，说明纯外观 latent 目标在 planning-by-distance 框架下不足以驱动动作选择，这对 V3 里 world-prediction head 的 target 通道设计与 action head 挂载位置是直接的实验证据。另外 §2.2 的 factorized 时间-槽注意力（O(T+S)）与单次前向预测整个 horizon（相对自回归 2.8× 加速、并行 87.3% vs 自回归 85.3%）可作为你在 VLA 内做并行多步 latent rollout 的工程参考，§2.3 的 GPU K! 置换表匹配则解决了 slot 无序导致的 host 同步瓶颈。",
+        "followup": "重点看 Table 5（Block 3 几何通道消融、Block 5/6 单次前向与 GPU 匹配）和 Table 11 / Figure 5(b) 的遮挡位姿精度对照，再看 Appendix A.1 Table 6 的 61D token 通道布局与 A.2 的超参配方以复现目标通道设计。"
+      }
+    },
+    {
+      "rank": 6,
+      "key": "arxiv:2612.20149",
+      "title": "Planning Far by Imagining Near: Long-Horizon Control with Short-Horizon World Models",
+      "title_zh": "以近处想象规划远处：用短时域世界模型做长时域控制",
+      "score": 9,
+      "bucket": "direct",
+      "domain_fit": 9,
+      "transfer_value": 8,
+      "novelty": 8,
+      "authors": [
+        "Shilong Xiang",
+        "Kevin Zhang",
+        "Zirui Zhang",
+        "Yibin Wang",
+        "Ruoshi Liu",
+        "Chengzhi Mao"
+      ],
+      "source": "arxiv",
+      "arxiv_id": "2612.20149",
+      "url": "http://arxiv.org/abs/2612.20149v1",
+      "published": "2026-12-12",
+      "tldr": "提出 TP-WM，学习一个去噪先验从当前观测与目标图像想象中间子目标和未来关键帧，训练时改善动作条件世界模型的视觉表征，执行时反复更新子目标以引导短时域动作规划，在三个导航与操作基准上平均成功率 70.3%。",
+      "why": "它说明短时域世界模型配合不断刷新的想象子目标即可完成长时域任务，且仅需 4-5 条示范就能在整回合操作任务上远超目标条件行为克隆，为世界模型与子目标分解的结合提供了可复用的训练/执行双用途设计。",
+      "hits": [
+        "H:world model",
+        "H:BEHAVIOR",
+        "M:goal-conditioned",
+        "M:long-horizon",
+        "C:planning"
+      ]
+    },
+    {
+      "rank": 7,
+      "key": "arxiv:2612.22658",
+      "title": "ScaleMore: Scaling Object Motion Representations for Robotic Manipulation",
+      "title_zh": "ScaleMore：为机器人操作扩展物体运动表征",
+      "score": 9,
+      "bucket": "direct",
+      "domain_fit": 9,
+      "transfer_value": 8,
+      "novelty": 8,
+      "authors": [
+        "Shouwang Huang",
+        "Zihui Zhang",
+        "Jinxi Li",
+        "Hao Li",
+        "Yafei Yang",
+        "Peng Yun",
+        "Jianan Wang",
+        "Bo Yang"
+      ],
+      "source": "hf_papers",
+      "arxiv_id": "2612.22658",
+      "url": "https://arxiv.org/abs/2612.22658",
+      "published": "2026-12-15",
+      "tldr": "提出 ScaleMore，用 3D 基础模型提取 embodiment-agnostic 的物体时空运动表征，在无标注多源视频上做大规模运动预训练并呈现可预测的 scaling 规律，再通过双向注意力把运动先验联合后训练进下游机器人策略。",
+      "why": "它把世界动作模型的建模对象从冗余像素生成转向物体级时空运动，并给出跨 embodiment 无需对齐的运动预训练与 scaling 证据，对 V3/LWv2 中动作条件预测应预测什么内容这一问题提供了直接替代方案。",
+      "hits": [
+        "H:world action model",
+        "H:cross-embodiment",
+        "M:object-centric",
+        "S:hf_curated"
+      ],
+      "deep": {
+        "problem": "世界动作模型 (WAM) 把大量容量用于合成冗余的外观像素，而不是建模被操作物体的物理动力学；本文要回答如何构建可跨具身扩展的对象级运动潜表征，并把它真正迁移到下游机器人策略。",
+        "method": "三阶段框架：(1) motion tokenizer：冻结 3D 基础模型 (DVLT/Déjà View，循环 12 步) 提取时空特征，从首帧物体 mask 内采样 K=4 个 object-anchored queries，经 6 块 cross-attention encoder 输出 1024-dim 运动 token，再用 2 块辅助 decoder 以 TapIP3D 伪标签稠密 3D 点轨迹的 L1 loss 监督（训练后丢弃 decoder、冻结 encoder）；(2) 冻结 tokenizer，用 conditional flow matching 预训练 motion expert，从初始观测+语言指令预测未来运动 token；(3) motion expert 与由 π0.5 初始化的 action expert 各持独立 Transformer 参数，通过 block 内双向 attention 交换信息，以 L_act + 0.1·L_mot 联合 post-train，推理时只执行动作。",
+        "key_contributions": [
+          "提出 embodiment-agnostic 的对象级时空运动潜表征：以物体锚定 query 从 3D 基础模型特征中抽运动，无需任何跨具身对齐或动作标签即可统一人类视频、真机与仿真数据",
+          "验证了运动专家的经验 scaling law：motion loss 随 FLOPs 与参数量 (0.2B–5.8B) 呈 log-linear 下降，且 isoFLOP 最优点同样线性，最大预算下仍未饱和",
+          "给出 motion–action 联合 post-training：双向 attention 让预测的物体运动持续引导动作生成，消融显示移除 cross-expert attention 掉 61.24→58.86",
+          "证明潜空间运动比显式 3D 坐标更鲁棒：100% 相对噪声下潜空间重建误差 13.55mm vs 显式坐标 81.28mm"
+        ],
+        "sim_benchmarks": [
+          "RoboTwin 2.0",
+          "LIBERO",
+          "LIBERO-Plus",
+          "RoboCasa24"
+        ],
+        "real_robot": "Astribot S1 双臂 7-DoF 机器人，1 个头部相机 + 2 个腕部相机；4 个任务 (Pick and Place / Stack Cups / Make a Bouquet / Hammer Pegs)，每任务 400 条演示用于 post-training，每任务 24 次评测；平均 SR 62.50% (π0.5 45.83%，µ0 11.46%)",
+        "datasets": "548,570 条轨迹、14 个来源：人类视频 65.1% (EgoDex 29.0%、Xperience 24.1%、ObjForesight 6.3%、HD-EPIC、HOI4D、TACO、HOT3D)、真机 30.3% (AgiBot 14.2%、Bridge 7.5%、DROID 4.9%、RoboMIND 3.7%)、仿真 4.5% (RoboCasa、LIBERO、RoboTwin)",
+        "results_headline": "RoboTwin 2.0 OOD 61.24% vs π0.5 46.00% / 4D-WAM 41.80%（in-domain 86.68%，平均 73.96 vs 最佳 baseline 61.65）；LIBERO-Plus OOD 90.0% vs π0.5+JEPA Obj 86.3%、π0.5 84.4%；RoboCasa24 70.7% vs Cosmos Policy 67.1%、ABot-M0 54.0%",
+        "baselines": [
+          "π0",
+          "π0.5",
+          "X-VLA",
+          "ABot-M0",
+          "Track4Action",
+          "LingBot-VA",
+          "Fast-WAM",
+          "µ0",
+          "ImageWAM",
+          "4D-WAM",
+          "LaMP",
+          "Being-H0.7",
+          "World Pilot",
+          "π0.5 + JEPA Obj.",
+          "Cosmos Policy"
+        ],
+        "limitations": "受算力限制主实验只用了 2.8B motion expert，scaling 曲线尚未饱和但更大模型的端到端下游收益未验证；方法依赖首帧物体 mask 与 off-the-shelf 3D 点跟踪器产生的伪 GT，作者把开放世界与长时序操作留作 future work。",
+        "code_release": "论文未提代码仓库，仅给出项目主页 https://vlar-group.github.io/ScaleMore.html",
+        "relevance_detail": "直接可对照 V3/LWv2 的两个设计决策：其一，Table 5 与 Table 6 的 (1) 给出定量证据——预测高维潜运动比预测显式 3D 坐标在 OOD 上高 7.2 个点 (61.24 vs 54.04)、噪声下重建误差低数倍，支持“潜空间未来预测目标优于显式几何目标”这一 JEPA 式假设；其二，Section 3.3 用独立 Transformer block + 双向 attention 让 motion expert 与 action expert 互相注入信息（消融 58.86 vs 61.24），是 action head/预测头挂接位置与耦合方式的直接对照。另外 Table 2 中 π0.5+JEPA Obj. 86.3% 与本文 90.0% 的对比说明对象级潜预测的具体形态仍有关键差异。",
+        "followup": "重点看 Section 3.1 的运动 tokenizer 设计（K=4 token、点无关解码迫使表征成为点无关运动场）、Table 5/6，以及附录 A 架构与附录 J 的补充消融。"
+      }
+    },
+    {
+      "rank": 8,
+      "key": "arxiv:2612.22294",
+      "title": "CoMaR: Collecting Contact Map Representation for Cross-Embodiment Dexterous Manipulation",
+      "title_zh": "CoMaR:采集接触图表示以实现跨具身灵巧操作",
+      "score": 9,
+      "bucket": "direct",
+      "domain_fit": 9,
+      "transfer_value": 8,
+      "novelty": 8,
+      "authors": [
+        "Jia Zuo",
+        "Tianhao Long",
+        "Yuyang Cai",
+        "Shiqi Pan",
+        "Junyi Chen",
+        "Jitong Li",
+        "Bo Huang",
+        "Jiazheng Liao",
+        "Meiqiang Shi",
+        "Zhengpeng Zhai",
+        "Wenjun Chen",
+        "Wensheng Wang",
+        "Chuanyu Li",
+        "Shuyi Wu",
+        "Wenguang Wang"
+      ],
+      "source": "arxiv",
+      "arxiv_id": "2612.22294",
+      "url": "http://arxiv.org/abs/2612.22294v1",
+      "published": "2026-12-14",
+      "tldr": "提出以头部相机坐标系下的时序3D接触位置、法向与力(t,p,n,f)作为形态无关的接触图接口,并用每手241个taxel的可穿戴外骨骼系统高效采集约100小时数据。",
+      "why": "接触图把跨具身灵巧操作从关节角匹配转为接触匹配,其可穿戴采集系统与开源数据可直接用于跨具身演示迁移和接触条件化的策略/世界模型设计。",
+      "hits": [
+        "H:cross-embodiment",
+        "H:dexterous manipulation",
+        "M:teleoperation",
+        "M:egocentric"
+      ],
+      "deep": {
+        "problem": "人手机器手之间在连杆长度、DoF、手指数量上的差异，使以关节角或指尖关键点为媒介的动作重定向在跨本体迁移时失效：复制关节角会把接触点挪错，只匹配指尖又丢掉了手指其余部分的接触。核心问题是：灵巧操作演示究竟应该用什么样的、与手部形态无关的表示来采集和传递。",
+        "method": "提出 CoMaR（Contact Map Representation）：每个触觉感知站点 k 的接触信息表示为 c_k(t)=(t, p_k, n_k, f_k)，即时间、头部相机坐标系下的 3D 接触位置、朝向物体的外法向、法向力，通过与具体手部骨架和物体位姿都无关的前向运动学链 Wp_k = W_T_B(t)·B_T_Lj(q(t))·Lj_p_k 映射到统一的 head-camera frame ct，可作为下游策略直接从 RGB 预测的目标 M̂(t)。为高保真采集，构建可穿戴系统：每只手 21 个关节编码器（200 Hz）的约 5 mm 侧向 exoskeleton，加每指 phalanx 一圈刚性环绕 tactile ring（14 环、241 taxels/手、0–20 N、0.01 N、≈215 Hz），3 个 6-DoF HTC Vive tracker（头 + 双腕、125 Hz）锚定全局位姿，立体全局快门头部相机（1920×1200、190°×120° FOV）定义 ct，全流在单一穿戴计算单元上单时钟记录。",
+        "key_contributions": [
+          "定义 morphology-agnostic 的 CoMaR 接触图表示（位置 + 法向 + 法向力 + 时间，head-camera frame），无需物体位姿、可覆盖包括可变形物体在内的任意物体",
+          "构建侧向 exoskeleton + 全指触觉环的单时钟可穿戴采集系统，并逐项标定：设备端接触点误差 5.26 mm（egocentric video 19.82 mm）、相机-跟踪器时钟映射残差亚毫秒（P95 18–388 µs）、reprojection 中位偏移 4.2 px（约 0.4°）",
+          "统一三维度（保真度 / 能力范围 / 采集效率）benchmark：75 个任务上 98.5% 成功率（裸手 99.6%），每 1,000 次成功采集 4.6 h vs 遥操作 20.5 h（4.4×）",
+          "开源约 100 小时 CoMaR 数据（104 个家庭任务、8 类、约 18,000 条演示），并给出全手接触负荷统计：22%–35% 的触觉响应落在 middle/proximal phalanx，超过 1/3 的持续指尖接触中接触中心在指腹内漂移，指侧相对面被触频率是外侧的 2–5 倍"
+        ],
+        "sim_benchmarks": [
+          "自建 UTIT（U Touch I Touch）接触点误差测试（50 次 finger–target 保持）",
+          "自建 75 任务家庭操作评测（低/中/高难度，每条件 10 次尝试）",
+          "Real-to-Sim 物理回放验证（仅用记录的腕部位姿 + 手套关节角，物体仅靠接触被带起/操作）"
+        ],
+        "real_robot": "未做真机策略实验。仅将双机械臂五指灵巧手遥操作作为数据采集基线（效率对比）；Real-to-Sim 回放只用记录的腕部位姿与关节角驱动仿真手完成接触操作，作为运动学与接触几何的物理一致性检查，不是机器人策略学习。",
+        "datasets": "自建并开源的 BrainCo-CoMaR-RevoHuman：约 100 h、104 个家庭任务、8 类操作、约 18,000 条演示，含原始传感器流与 CoMaR 图、手部运动学模型与标定；75 个基准任务同时具备 egocentric video 与遥操作录制（占总时长 72%）。未使用 OXE / DROID 等既有数据集。",
+        "results_headline": "UTIT 接触点误差 5.26 mm（egocentric video 19.82 mm，中位 4.50 vs 17.45）；75 任务成功率 98.5%（裸手 99.6%）；每 1,000 次成功采集 4.6 h，约 4.4× 快于遥操作的 20.5 h；接触-to-air SNR 经 rest referencing 后在 80 个任务上全面提升且接触幅度变化 < 2%。",
+        "baselines": [
+          "Bare-hand egocentric video（OpenXR SXR hand tracking，26 关节位姿 + 半径）",
+          "Dual-arm five-fingered robot teleoperation",
+          "（对照参照）bare hand 裸手成功率",
+          "（标定参照）motion-capture optical system、独立 reference encoder、Quest 3 controller"
+        ],
+        "limitations": "作者承认：只测法向响应，不含剪切（无法覆盖拧瓶盖一类 shear-driven 任务）；taxel 位姿由装配几何而非实测标定得出；手掌未装传感；UTIT 仅评估静态指尖；跨本体迁移尚未在真实机器人手上验证（列为 future work）。",
+        "code_release": "数据已开源：hf.co/datasets/BrainCoTech/BrainCo-CoMaR-RevoHuman，项目页 zuozuojia.github.io/comar（含手部运动学模型、标定与坐标系文档）；代码仓库论文未提。",
+        "relevance_detail": "CoMaR 给出了一种可直接替换关节角动作空间的动作接口：它把“手作用在物体上的表面接触（位置 + 法向 + 力）”作为 morphology-agnostic 的动作表示，并在 head-camera frame 中定义，作者明确写到下游 policy 可直接从头部 RGB 预测 M̂(t)（Sec. III）。对 V3/LWv2 这条 in-VLA latent world-prediction 线索，这提供了一个值得对照的预测目标设计：JEPA 式未来 latent 预测的目标可以换成物理具象的接触图增量（Δt, Δp, Δn, Δf）而非纯隐空间 embedding，且按 finger segment 分站点预测可天然规避指尖单点摘要造成的载荷丢失；Fig. 8c 中 22%–35% 非指尖载荷、1/3 以上接触中心在指腹内漂移、指侧 2–5 倍不对称，说明单指尖 taxel 或单点 action head 的设计假设确实过强，可作为 action head 输出结构（per-segment per-taxel）的直接经验依据。此外其 100 h 真实触觉-运动学-力数据可用于评价“流式多模态时序对齐”（Table I 的 200/215/125/30 Hz 单时钟流水）与采集效率设计。",
+        "followup": "重点看 Sec. III 的 head-camera frame 定义与 Eq.(2) 的运动学测量链、Sec. VI 的 Fig. 8c 全手接触分布统计，以及 Sec. V-B 的图 6、图 7（UTIT 与 75 任务评测），了解如何将接触图作为策略预测目标。"
+      }
+    },
+    {
+      "rank": 9,
+      "key": "arxiv:2612.20826",
+      "title": "DuplexWAM: Memory Deserves Its Own Expert in World Action Models",
+      "title_zh": "DuplexWAM:在世界动作模型中记忆值得拥有自己的专家",
+      "score": 9,
+      "bucket": "direct",
+      "domain_fit": 10,
+      "transfer_value": 9,
+      "novelty": 8,
+      "authors": [
+        "Xinyu Wang",
+        "Yuzhuo Chen",
+        "Huafeng Shi",
+        "Yucheng Wang",
+        "Ruicheng Zhang",
+        "Zexuan Yan",
+        "Yinhan Zhang",
+        "Jiahang Tu",
+        "Yikun Miao",
+        "Songlin Tang",
+        "Yulong Xu",
+        "Teng Xi",
+        "Guoxin Zhang",
+        "Pengfei Wan",
+        "Yue Ma"
+      ],
+      "source": "arxiv",
+      "arxiv_id": "2612.20826",
+      "url": "http://arxiv.org/abs/2612.20826v1",
+      "published": "2026-12-13",
+      "tldr": "提出 DuplexWAM,让前瞻 VideoDiT 只建模当前窗口,另设独立权重的回溯 MemoryDiT 作为 MoT 第三专家读取全分辨率参考帧与压缩关键帧/文本状态,记忆 KV 每步只算一次并跨去噪复用。",
+      "why": "它把长时程记忆从视频骨干中解耦为独立专家并用 slot-indexed 3D RoPE 组织异构记忆,直接对应 V3/LWv2 中历史/目标信息如何接入预测器而不污染当前窗口去噪的问题,RMBench 72.6% 与真机 85% 给出了强证据。",
+      "hits": [
+        "H:world action model",
+        "H:WAM",
+        "M:long-horizon",
+        "C:memory"
+      ],
+      "deep": {
+        "problem": "当前的 world action model(WAM)策略只看当前观测窗口,在长时程操作中当目标线索消失或已完成的子任务与初始状态视觉相似(如 SWAP-BLOCKS 的感知混淆)时会彻底失效;而现有的记忆增强 WAM 把历史塞进视频主干,导致异质记忆(全分辨率锚帧 + 压缩关键帧 + 语义文本)产生 representation clash,并在每步去噪中重复计算静态历史。",
+        "method": "DuplexWAM 在 Fast-WAM-J 的 MoT 架构上加入第三个专家:prospective 的 VideoDiT(Wan2.2-5B,30 层)只处理当前窗口与带噪未来 latent,retrospective 的 MemoryDiT 从 VideoDiT 初始化但使用独立权重(τ 固定为 0),与 1B 的 ActionDiT 在每层做 masked joint self-attention。记忆为有界多模态组合:首帧与 t−H 参考帧各 120 个全分辨率 patch token,加上最多 K=16 个历史 replanning 关键帧(每个 48 个按相机区域 4×4 pooling 的视觉 token + 16 个由冻结 T5 编码的 VLM 状态描述 token),总预算 N_mem≤240+64K=1264 token。用 slot-indexed 3D RoPE 把时间坐标按固定槽位(f=0 首帧,K 个关键帧右对齐,K+1 参考帧,K+2 起当前/未来)而非经过的控制步索引,使位置范围不随 episode 增长;由于记忆干净且从不 attend 带噪 token,MemoryDiT 的 K/V 每个 replan 只算一次,在 10 步联合 flow-matching 去噪中精确复用。",
+        "key_contributions": [
+          "指出 in-backbone 记忆的两难:representation clash vs. 历史覆盖,以及静态历史在 10 次去噪中重复计算的开销,并提出 temporal-duplex WAM,用视频初始化但权重独立的 MemoryDiT 单次缓存 K/V 读取过去。",
+          "提出有界多模态记忆 + slot-indexed 3D RoPE:全分辨率首/最近锚帧、区域池化视觉关键帧与 VLM 文本描述,在 O(1) token 预算(1264)下不随 episode 长度增长。",
+          "在 RMBench 上单策略九任务 co-train 达到 72.6% Avg-9,九个任务中八个第一;并做受控消融拆解 expert 解耦、多模态关键帧和空间锚帧各自贡献。",
+          "真机 14-DoF AgileX Piper 上 85.0%(34/40)成功率,优于 Fast-WAM-J(15.0%)和 π0.5(10.0%);replan 延迟 1.18 s,比 in-backbone 异质拼接(1.68 s)快约 0.5 s。",
+          "消融显示:仅两帧 anchor(K=0)时解耦到 MemoryDiT 仍优于拼接(61.0% vs 57.4% Avg-9),而完整异质记忆拼接会从 57.4% 掉到 43.0%,直接证明权重冲突。"
+        ],
+        "sim_benchmarks": [
+          "RMBench",
+          "RoboTwin 2.0"
+        ],
+        "real_robot": "14-DoF 双臂 AgileX Piper(1 个头部相机 + 2 个腕部相机,相机布局与 RMBench 一致),任务为真机 PUT-BACK-BLOCK 与 SWAP-BLOCKS;每任务采集 21 条 30 Hz 遥操作示范,从九任务 RMBench checkpoint 微调,每任务评估 20 次试验;整体 34/40=85.0%。",
+        "datasets": "RMBench(RoboTwin 2.0 仿真,每任务 50 条示范、九任务 co-train,共 900 次评估);真机每任务 21 条遥操作示范。未使用 OXE / DROID 等大规模数据集,论文未提及。",
+        "results_headline": "RMBench 九任务 co-train Avg-9 达 72.6%(8/9 任务第一),比 Mem-0 42.0% 高 30.6 点、比 co-train LingBot-VA 24.9% 高 47.7 点、比 memory-free Fast-WAM-J 8.0% 高 64.6 点、比 in-backbone anchor 拼接 57.4% 高 15.2 点、比 in-backbone 异质拼接 43.0% 高 29.6 点;真机 85.0%(34/40) vs Fast-WAM-J 15.0% / π0.5 10.0%;每 replan 1.18 s vs 异质拼接 1.68 s。",
+        "baselines": [
+          "DP",
+          "ACT",
+          "π0.5",
+          "X-VLA",
+          "MemoryVLA",
+          "Mem-0",
+          "HiMem-WAM",
+          "Fast-WAM-J(memory-free)",
+          "LingBot-VA(co-train)",
+          "Fast-WAM-J + in-backbone frame concat(K=0)",
+          "Fast-WAM-J + in-backbone heterogeneous concat(K=16)"
+        ],
+        "limitations": "作者承认的短板是 PRESS-BUTTON 仅 3%,原因是固定的 24 步关键帧间隔会漏掉瞬态按压事件;此外 K=16 的有界记忆会丢弃更早的关键帧,VLM 在线描述(中位 1.57 s)依赖与动作执行的异步调度才不阻塞去噪,且评测主要在 clean 设定与固定初始布局下进行。",
+        "code_release": "论文给出项目主页 https://duplex-wam.github.io/,但正文未明确说明是否开源训练代码或 checkpoint(文中还指出并发工作未释放代码)。按当前信息属于“仅项目页 / 未明确说明”。",
+        "relevance_detail": "这是一篇正面的 world action model 工作,核心洞见对你当前 V3/LWv2 的 latent world prediction 有直接可迁移性:(1) Sec. 3.3 + Table 2 的受控对比说明,把干净、τ=0 的历史 latent 与带噪当前/未来窗口拼进同一个 predictor 会严重掉点(57.4→43.0 Avg-9),换成权重独立、但由 predictor 初始化的专用 memory expert 后反而涨 29.6 点——这为“历史/上下文 latent 是否应该走单独 expert”“predictor 是否应该分担两种统计特征”提供了直接证据。(2) 因为记忆不 attend 带噪 token,其 K/V 每步只算一次并在全部去噪步精确复用(非 diffusion feature caching 的近似),这套“clean stream 单次计算”的思路可直接用于 LWv2 的跨时间步 latent 复用,降低 action head 与 predictor 的重复开销。(3) slot-indexed 3D RoPE 把时间位置绑定到固定槽位而非步数,是让有界记忆在长 episode 下位置范围不爆炸的轻量做法。(4) Table 3 的逐组件消融给出了“全分辨率锚帧保初始目标(去掉 Avg-9 72.6→26.2)、压缩关键帧保中间进度(72.6→61.0)、语义文本补充而不成为文本捷径(72.6→64.0)”的清晰分工,可作为你设计 latent memory 里什么该保留全分辨率、什么该压缩的依据。",
+        "followup": "重点读 Sec. 3.2–3.3(记忆 tokenization 与 slot-indexed 3D RoPE、注意力 mask)与 Table 2/3/4 的消融和延迟数据,再补 Appendix C 的逐任务分解与 Appendix F 的 limitations。"
+      }
+    },
+    {
+      "rank": 10,
+      "key": "arxiv:2612.22331",
+      "title": "Drift-JEPA: Drift-Aware Joint-Embedding Predictive World Models for Long-Horizon Visual Planning",
+      "title_zh": "Drift-JEPA:面向长时程视觉规划的漂移感知联合嵌入预测世界模型",
+      "score": 9,
+      "bucket": "direct",
+      "domain_fit": 10,
+      "transfer_value": 9,
+      "novelty": 8,
+      "authors": [
+        "Menghao Yin",
+        "Jiaju Yin",
+        "Ke Zhang",
+        "Kangye Ji",
+        "Zhenhui Zhang",
+        "Taoguang Dai",
+        "Xiyue Dong",
+        "Renjing Xu"
+      ],
+      "source": "arxiv",
+      "arxiv_id": "2612.22331",
+      "url": "http://arxiv.org/abs/2612.22331v1",
+      "published": "2026-12-14",
+      "tldr": "针对 JEPA 式潜空间预测器训练用干净特征、推理却吃自身漂移预测的失配,构建漂移经验池与漂移风险估计器并做恢复训练,在六个目标条件导航与操作任务上提升长时程规划成功率且不增加推理模块。",
+      "why": "它直接命中 V3/LWv2 的 JEPA 式未来潜预测中自回归漂移与 predictor/target 失配这一核心痛点,给出的漂移经验池+风险估计恢复训练是可复用的训练期方案。",
+      "hits": [
+        "H:world model",
+        "M:joint embedding predictive",
+        "M:latent world",
+        "M:future prediction",
+        "M:goal-conditioned",
+        "M:long-horizon",
+        "C:planning"
+      ],
+      "deep": {
+        "problem": "基于 JEPA 的 latent world model 在训练时使用冻结编码器给出的干净特征，但在规划时进行自回归滚动预测，必须把自身预测作为下一步输入，由此产生的 self-conditioning drift（自条件漂移）会让误差在长程预测中逐层累积，甚至颠倒 CEM 的候选动作排序。",
+        "method": "两阶段训练。Phase 1 按常规方式训练 action-conditioned predictor Fθ，让它根据干净编码器特征预测下一帧的 latent。Phase 2 中的 drift-aware post-training 先构造 drift experience pool：在 H={6,9,12} 等长 horizon 上，无梯度地对比自回归 rollout 与 teacher-forced counterfactual，取正超额误差 d=[e_AR−e_TF]₊ 做 token 级 rank 归一化，得到风险图，并保存带符号的漂移向量 Δz 以及 context 描述符和 action 描述符。随后训练 Drift Risk Estimator fφ：它以 rollout token、context c 和 action ar 为条件，预测每个 token 在各 horizon 上的风险 logit；监督信号来自式 (9) 检索出的最相似池样本，损失为 SmoothL1，再经可学习的 horizon 权重和 straight-through Gumbel top-k 得到硬 token mask。最后对 mask 选中的 token 施加结构化扰动（重放检索到的带符号残差、Gaussian 扰动、token dropout 或 learned mask token），让同一个共享 predictor 通过 L_rec+L_ctx+L_p 恢复干净的未来 latent；总损失为 L_clean+λ_roll L_roll+λ_rec L_rec+λ_risk L_risk，并用 gradient reversal 促使 estimator 选出难以恢复的区域。推理时丢弃所有 drift 相关模块，planner 与接口完全不变。",
+        "key_contributions": [
+          "提出 drift experience pool：用自回归误差相对 teacher-forced 误差的“正超额”把长程漂移单独分离出来，并保存 horizon 相关的 token 风险图、带符号的漂移向量以及 context/action 描述符，用于相似性检索。",
+          "提出只在训练阶段使用的 drift risk estimator：根据当前 rollout token、context 和 action 预测每个 token 的风险，作为结构化扰动的选择器，并加入 gradient-reversal 的对抗式信号，鼓励它选出难以恢复的 token。",
+          "提出 recovery training：让同一个 predictor 从被漂移污染的 off-manifold 状态恢复出干净的未来 latent；推理时不增加任何模块，也不增加 planner 开销。",
+          "在 Metaworld、Push-T、Wall 共 6 个任务上验证长程 latent 预测和规划成功率大幅提升，并且训练所需 epoch 数只有基线的 4%（2 个 epoch 对 50 个 epoch）。"
+        ],
+        "sim_benchmarks": [
+          "Meta-World (Reach, Reach-Wall, Button-Press-Wall, Door-Close)",
+          "Push-T",
+          "Wall"
+        ],
+        "real_robot": "未做真机实验",
+        "datasets": "论文未明确说明（仅说明使用 reward-free offline trajectories，未给出具体数据集名称或规模）",
+        "results_headline": "六个任务平均成功率 69.9%，比 JEPA-WM 高 22.2 个百分点、比 DINO-WM 高 29.2 个百分点；Meta-World 四任务均值 65.2% 对 JEPA-WM 34.4%、DINO-WM 28.6%，其中 Door-Close 为 55.7% 对 14.3%，Reach 为 90.7% 对 58.2%；长程 rollout 在 H=12 处的 latent 误差从 4.906 降到 3.743（−23.7%），256 个 held-out 窗口中 216 个（84.4%）优于基线。",
+        "baselines": [
+          "DINO-WM",
+          "JEPA-WM"
+        ],
+        "limitations": "作者承认：训练阶段额外引入的可学习 drift risk estimator 会增加 GPU 显存占用，batch 较大时更明显，可能需要把 batch 切分到多卡并配合分布式训练，限制了显存预算紧张时的可用性；实验全部在仿真中完成，未验证真机。",
+        "code_release": "论文未提",
+        "relevance_detail": "这项工作针对的问题正是 V3/LWv2 这类 in-VLA JEPA latent world prediction 的核心痛点：predictor 在训练时接收编码器给出的干净特征，推理时却自回归地接收自身预测，而论文给出的证据明确指向“token 级、随 horizon 和动作变化的漂移”（Fig 3 显示误差集中在机器人、被操作物体和任务相关障碍上；Fig 6 的消融显示：去掉学习式条件风险定位，整体成功率从 70.7% 降到 52.7%；只用一个 horizon 监督，从 70.7% 降到 48.7%；去掉 recovery，从 70.7% 降到 41.3%）。最值得借鉴的是“测量—定位—定向”的三段式做法：用 AR 与 teacher-forced 配对 rollout 的差值来定义漂移本身（Eq 3–6），用从历史经验检索并存入类记忆库的方式提供定向的、带符号的漂移样本（这比通用 Gaussian 噪声更贴近真实漂移方向），并采用类似 DART 的 hard-token corruption 加 recovery，这可以直接作为 V3/LWv2 的 post-training 阶段接入，并且推理时零开销；其中 horizon 权重 ρ_h 与 Gumbel top-k 保留率是重要的超参数，补充材料还提供 matched-drift 诊断，可用来区分“抗 off-manifold 扰动能力”与“干净输入预测精度”，这种评测思路本身也值得在 RoboTwin 上照搬。",
+        "followup": "精读 Method 的 drift experience pool 构造（Eq 3–6、pool 规模、horizon 选择、tensorization 细节在补充材料）、Fig 6 三项组件消融与 Fig 7 的长程 rollout 定量分析，并查阅补充材料中的 matched-drift recovery 诊断。"
+      }
+    },
+    {
+      "rank": 11,
+      "key": "arxiv:2612.19717",
+      "title": "KeyTree: Efficient RL Post-Training for Interactive Robot World Models with Adaptive Prefix Trees",
+      "title_zh": "KeyTree:用自适应前缀树高效 RL 后训练交互式机器人世界模型",
+      "score": 9,
+      "bucket": "direct",
+      "domain_fit": 9,
+      "transfer_value": 8,
+      "novelty": 8,
+      "authors": [
+        "Wenqi Jia",
+        "Sian Jin",
+        "Sheng Di",
+        "Miao Yin"
+      ],
+      "source": "arxiv",
+      "arxiv_id": "2612.19717",
+      "url": "http://arxiv.org/abs/2612.19717v1",
+      "published": "2026-12-12",
+      "tldr": "把每条视频片段的 rollout 组织成以物理关键帧为根的前缀树,共享 KV cache 并只在物理结果可能分叉处分支,配合投机分叉与噪声头,使1B DROID世界模型的GRPO更新提速最高9倍。",
+      "why": "它针对'物理关键帧稀疏、多数帧无信号'这一世界模型RL后训练的核心浪费给出具体解法,且用真机成功率(65% vs 40%)验证了世界模型物理一致性提升能直接转化为策略性能。",
+      "hits": [
+        "H:world model",
+        "H:DROID",
+        "C:reinforcement learning"
+      ],
+      "deep": {
+        "problem": "交互式机器人视频世界模型（block-causal 动作条件视频扩散模型）需要 RL post-training 来修正物理一致性，但 GRPO 的 rollout 与训练两个阶段都对每一帧、每个 rollout 重复付出代价；物理关键帧（抓取/释放）稀疏，绝大多数帧没有梯度，因此算力浪费严重。",
+        "method": "把同一 clip 的一组的 rollout 组织成一棵 physics-aware prefix tree：从 key moment 出发，共享前缀只生成一次，用共享引用的 KV block 池（PATRICIA 树式引用列表，避开复制）与 copy-free RoPE rebasing（读出时施加 Φ(−δ)）让所有叶子读同一份 history cache。训练端先做 latent replay（只保留 scored steps 的 latent，跳过 S−W 个确定性步），再沿树做 shared forward/backward：每个节点只前向、只反传一次，把其下所有读者的梯度累加到 Σ（Eq. 6），并用 relay + activation checkpointing 把 live graph 从 h_max+Q 降到 max(B,Q)。分叉策略上，speculative fork 在候选步先 fork 两个 probe 子节点，用首个 chunk 的 reward spread（与整树 spread 相关 r=0.98）与滑动中位数阈值 τ_s 决定 commit 或 squash；noise head（6,945 参数的两层 CNN）从每个 chunk 的干净预测 x̂0 预测 3×4 网格的 reward 敏感区，按单元重加权注入噪声（总能量不变）。",
+        "key_contributions": [
+          "physically-aware prefix tree 运行时：committed chunk 作为不可变 block 共享引用，分叉只拷贝列表，RoPE 位移延迟到读出时施加，KV cache 从每叶一份降为整树一份。",
+          "精确梯度的共享反向传播：latent replay + 每节点一次 forward/backward 并累加梯度 Σ，使 history 项从 L·W·h̄ 降到 N 个 chunk pass，且首步 importance ratio 恒为 1、KL 精确为 0，与逐 transition 打分梯度等价（相对差 2–3e-4 仅为浮点加法顺序）。",
+          "speculative fork：用两个 probe 子节点在单个 chunk 上测 reward spread 来决定何时分叉，只在提交时保留，squashed probe 只占 7.5% step passes（独立 probing tree 为 29%），树 spread 比固定分叉大 1.27×。",
+          "学习式 noise head：从未参与的干净预测 x̂0 预测噪声敏感区，等能量下把叶子 reward spread 扩大 2.25×（第二组未见视频 2.08×），选中的 top-3 cell 命中真实最敏感 cell 47%（random 23%、gripper box 33%），且可跨视频零成本复用。",
+          "在 1B DROID 世界模型上把 RL post-training 变成可行：同帧数同 scored steps 下 update 最高快 9.0×（G=32），完整 post-training 3.8×，8 GPU 并行效率 94%；post-trained 世界模型内训练的 π0.5 真机成功率 33.3%/40.0% → 65.0%。"
+        ],
+        "sim_benchmarks": [
+          "DROID 视频片段上的 MiniWorld 1B 世界模型 rollout 评测（非标准仿真 benchmark）",
+          "RealEstate10K 上的 MiniWorld 0.5B/1B（泛化性计时验证，动作为相机位姿）"
+        ],
+        "real_robot": "两台桌面 6-DoF Piper 机械臂（1.5 kg 负载、626 mm 臂展，平行夹爪，3 个 RGB-D 相机，15 Hz；非 DROID 的 Franka Panda）；三个单臂桌面任务：把香蕉放到盘子上、堆叠积木、把积木推到标记区；每个任务 20 次真机试验，用少量遥操作 episode 把 MiniWorld 与 KeyTree 世界模型微调到该平台，再在其内部 RL 训练 π0.5 策略。",
+        "datasets": "世界模型预训练于 DROID（240×320，564 场景 / 86 任务）；泛化性另用 RealEstate10K 训练的 MiniWorld；真机微调用少量自采遥操作数据（数量论文未明确说明）；噪声 head 的 cell-probe 标签由离线标定树在其他视频上生成（约 2.9 GPU-hour/视频）。",
+        "results_headline": "同帧数、同 scored steps 下，单次 update 最高快 9.0×（G=32）、G=8 时 6.0×，完整配置 3.8×（267 s vs 1027 s），训练阶段最高 33.6×；等 GPU-hours 下 held-out reward 增益 0.178 vs Independent 0.123（+45%）与 Fixed tree 0.160（+11%）；真机 π0.5 平均成功率 33.3%（base）→ 40.0%（pretrained world model）→ 65.0%（KeyTree post-trained）。",
+        "baselines": [
+          "Independent（vanilla GRPO，G=8 独立 rollout）",
+          "Fixed tree（在 s_b=37 或 60 固定八路分叉）",
+          "每个配置的逐步消融（+Shared refs / +Latent replay / +Shared F/B / +Recompute）",
+          "whole-frame noise / random cells / gripper box（噪声位置基线）"
+        ],
+        "limitations": "reward 只用 2D 的 SAM 3 mask + LPIPS，捕捉接触与物体变化但没有深度，物理错误修不到 mask 之外；noise head 只离线训练一次，不随 RL 训练中模型变化而在线更新；目前一个 GPU 只跑一棵树（扩展到多树需要 batch 交错），且真机用的是 Piper 而非 DROID 的 Franka，需要先做少量数据适配。",
+        "code_release": "论文未提（未开源；仅说明基于 PyTorch + FlashAttention 实现，需要世界模型提供 chunk forward / velocity prediction / backward / RoPE 时间位移四个接口）。",
+        "relevance_detail": "直接属于具身核心：这是把 RL post-training 变得可负担的世界模型训练系统，对「世界模型作为策略训练场」的整个路线是基础设施级贡献。最具迁移价值的是 Sec. 3.3 的 latent replay + shared forward/backward：只保存 scored steps 的 latent（权重更新后仍有效、且远小于 KV cache），并为树上每个共享节点只前向/反传一次、梯度在 Σ 上累加（Eq. 6），并用 relay + checkpointing 把 live graph 压到 max(B,Q)——这套「共享前缀只算一次 + 重算换显存 + 梯度按读者求和」的工程组合，与 V3/LWv2 中 JEPA 式未来 latent 预测的 predictor/target 设计与 backprop-through-time 的显存权衡高度同构；Sec. 4.2 的 noise head 也提供了一个可借用机制：从模型自身干净预测 x̂0 预测「奖励/误差敏感区域」，用来决定扰动该注入在哪里（同时避免在无信号区域注入），这对 action conditioning 位置与噪声/扰动注入策略的设计有直接参考。Sec. 2.3 的量化观察（20% 分叉点覆盖 81% reward 方差、57% rollout 算力耗在低方差分支点、训练占 update 的 68%）对任何做视频世界模型 post-training 的人都是必读的成本画像。",
+        "followup": "重点看 Sec. 3.3 + Table 1 + Eq. 6（精确共享梯度与 relay/checkpointing 的显存-时间曲线，Fig. 9/13），以及 Tab. 3 的逐配置消融和 Tab. 5 的 G-scaling；应用侧看 Tab. 7（noise head）与 Tab. 8（真机成功率）。"
+      }
+    },
+    {
+      "rank": 12,
+      "key": "arxiv:2612.21654",
+      "title": "WAMU: Understanding How World Action Models Use Video Representations to Generalize",
+      "title_zh": "WAMU:理解 World Action Models 如何利用视频表征实现泛化",
+      "score": 9,
+      "bucket": "direct",
+      "domain_fit": 10,
+      "transfer_value": 9,
+      "novelty": 8,
+      "authors": [
+        "Lishan Yang",
+        "Ruibiao Zhu",
+        "King Hang Wong",
+        "Chang Dong",
+        "Xiulin Cui",
+        "Lingqiao Liu",
+        "Feras Dayoub"
+      ],
+      "source": "arxiv",
+      "arxiv_id": "2612.21654",
+      "url": "http://arxiv.org/abs/2612.21654v1",
+      "published": "2026-12-14",
+      "tldr": "WAMU 在共享后训练数据与训练协议下对比九种 video-action 耦合方式的 WAM 变体，发现 OOD 成功差异主要来自动作流如何使用视频信息而非视频流编码的信息量。",
+      "why": "它指出 self-attention 对动作梯度与视频 key/value 解耦的敏感性、共享 softmax 与复用视频专家 KV 投影可把 cross-attention 的 OOD 成功率从 4.84% 提到 12.8%，并提出单次前向即可计算的 Action Attention Dispersion 指标，直接对应 V3/LWv2 中动作条件如何接入未来潜变量预测的设计问题。",
+      "hits": [
+        "H:world action model",
+        "H:WAM"
+      ],
+      "deep": {
+        "problem": "World Action Models(WAM)在 ID 成功率相近时 OOD 成功率差异巨大(87% vs 82% ID,但 OOD 26.0% vs 5.0%),论文要区分这一差距来自视频流「编码了什么」还是动作流「如何读取」视频表示。",
+        "method": "基于 OpenWAM 双流框架(Wan2.2-TI2V-5B video backbone + 窄 action stream,30 层配对层),构造 9 个受控变体,横跨 self-attention(共享 softmax)与 cross-attention(独立 softmax + 新建 WK/WV 投影)两种耦合,以及无/Robot/Robot+Human 视频预训练。用冻结视频 token 的探针(depth/segmentation/3D flow/point track/task identity)度量 representation quality,用逐组件 ablations(shared softmax、复用 video 的 KV 投影、detach action gradient)定位耦合差异,用 PCA read subspace 与 cross-model stitching 定位预训练收益来源,并提出 Action Attention Dispersion AAD = µ − λ·s²(动作对视频 token 归一化注意力熵的层均值减层间方差,单次 forward 即可算)。",
+        "key_contributions": [
+          "证明 representation quality 不解释 OOD 差距:Cross-Attention 在多数探针上匹配或超过 Self-Attention(十层平均 task acc 0.110/0.097 vs 0.077, tracking AJ 0.331/0.326 vs 0.317),OOD 却只有其三分之一(4.8% vs 14.1%)。",
+          "耦合消融定位关键因素是梯度路径:在 self-attention 中断开 action loss 对 video K/V 的梯度使 OOD 从 14.1% 降到 5.82%;而同时启用 shared softmax + 复用 video expert 的 KV 投影可把 cross-attention 从 4.84% 提到 12.8%,接近 self-attention 的 14.1%。",
+          "cross-model stitching 显示预训练的主要收益在 action stream:用 Robot+Human-Pretrained 的 action stream 读 Self-Attention 的 video 流,action NMSE 从 0.043 降到 0.038;反之用 Self-Attention 的 action stream 读预训练 video 流 OOD rollout 成功率仅 1.8%。",
+          "提出免 rollout 的诊断指标 AAD:跨 6 个模型与 OOD 成功率 Spearman ρ=0.83,且在每个耦合家族内排序完全一致;并在双机械臂 ALOHA 四个真机任务上验证预训练模型 AAD 更高(average 0.817)。"
+        ],
+        "sim_benchmarks": [
+          "RoboTwin 2.0 (Clean 训练 → Randomized 评测,50 任务 × 100 rollouts)"
+        ],
+        "real_robot": "dual-arm Trossen ALOHA,四个操作任务(彩色积木分类入碗、三杯堆叠、高尔夫球装盒、从支架取下耳机);自采示范,按物体初始位置分布筛选偏离训练分布的 episode 计算 AAD;4×NVIDIA H200 训练,4 个数据集联合训练;每任务成功率细节见 Appendix D(正文未给出具体数值)。",
+        "datasets": "RoboTwin 2.0 Clean 作为 SFT 数据;预训练来自 OpenWAM 的 robot videos 与 robot+human videos(具体数据集名称论文未明确说明);另自采真机 4 任务示范。",
+        "results_headline": "Self-Attention OOD 14.1% vs Cross-Attention 4.84%(ID 双方均 82–87%);shared softmax + 复用 video KV 的 cross-attention 变体达 12.8%;机器人视频预训练使 OOD 14.1%→23.0%,加人类视频→26.0%,而探针分数几乎不变(depth AbsRel 0.0625→0.0603)。",
+        "baselines": [
+          "Cross-Attention (OpenWAM)",
+          "Cross-Attention Detached",
+          "Unified softmax (a)",
+          "Shared K,V (b)",
+          "Ablation (a)+(b)",
+          "Self-Attention (OpenWAM)",
+          "Self-Attention Detached",
+          "Robot-Pretrained",
+          "Robot+Human-Pretrained"
+        ],
+        "limitations": "作者承认只覆盖一个 video backbone(Wan2.2-TI2V-5B)和少量模型变体,趋势的普适性待验证;此外 AAD 只在每个耦合家族内部排序完全一致,跨家族的水平差异解释力有限,真机实验仅在 AAD 层面验证。",
+        "code_release": "论文未提",
+        "relevance_detail": "与 V3/LWv2(在 VLA 内做 JEPA 式 latent 未来预测、action head 挂在哪里)高度对口:Table 1 的梯度 ablations 直接回答「action loss 是否应该回传到视频/预测分支的 K/V」——Self-Attention 一旦 detach video 的 K/V 就掉到 5.82%,而 shared softmax + 复用 video expert KV 投影能把 cross-attention 抬到 12.8%,这是 action head 挂接方式的可直接复用的设计证据;Section 5 的 read subspace 显示动作流只从 8–16 个主方向上就能恢复 0.91–0.99 的视频收益,且预训练是让动作流学会「怎么读」而不是视频流变得更好(Table 4 stitching 的不对称性)——这对 JEPA 目标/predictor 设计意味着重点应放在让动作梯度塑形目标侧表示,而非一味提升 predictor 表征质量;Section 6 的 AAD 提供免 rollout 的在线诊断量(单次 forward 的注意力熵均值/方差),可用于监控 latent 预测是否真的被 policy 使用。",
+        "followup": "重点看 Table 1 的耦合消融、Section 5.1–5.3 的 read subspace rec@k 与 Table 4/Table 8 的 cross-model stitching,以及 Appendix C 的熵分解(Fig. 5)解释为何预训练会抬高注意力熵。"
+      }
+    },
+    {
+      "rank": 13,
+      "key": "arxiv:2612.22322",
+      "title": "Planning from Imitation: Slow Features and On-Policy Data for JEPA World Models",
+      "title_zh": "从模仿中规划：面向 JEPA 世界模型的慢特征与在线策略数据",
+      "score": 9,
+      "bucket": "direct",
+      "domain_fit": 10,
+      "transfer_value": 9,
+      "novelty": 8,
+      "authors": [
+        "Zihao Ren",
+        "Shuyuan Zhu",
+        "Feiyu Chen",
+        "Yajun Qiu",
+        "Jinyu Qiu",
+        "Jiamu Hu",
+        "Zihao Wang",
+        "Wanmin Wu"
+      ],
+      "source": "arxiv",
+      "arxiv_id": "2612.22322",
+      "url": "http://arxiv.org/abs/2612.22322v1",
+      "published": "2026-12-14",
+      "tldr": "作者发现 JEPA 世界模型的标准规划协议下模仿策略常优于规划器，并指出潜空间 L2 距离饱和与预测器乐观两个问题，提出用模仿策略初始化搜索、以闭式慢特征距离打分并在线自训练，在 PushT 跨轨迹目标上把成功率从 8.2% 提到 59.4%。",
+      "why": "直接针对 V3/LWv2 的核心问题：JEPA 潜空间距离是否可作为规划代价、预测器在搜索选出的动作上是否过度乐观，以及如何用在线数据修正 predictor，并给出慢特征距离这一可复用的替代度量。",
+      "hits": [
+        "H:world model",
+        "M:JEPA",
+        "M:joint embedding predictive",
+        "M:goal-conditioned",
+        "C:planning"
+      ],
+      "deep": {
+        "problem": "在 JEPA 类隐空间世界模型（LeWM）的规划中，标准评测把起点、目标取自同一条训练轨迹，此时目标条件模仿策略反而大幅超过 CEM 规划；而真正需要规划的场景是跨轨迹目标。论文要回答：规划何时真正优于模仿策略，以及为什么它在那时会失败。",
+        "method": "作者先做三组控制变量诊断：(1) 在五类 start–goal 设定下对比模仿与规划；(2) 一维位置可线性解码（R2=0.992）时，隐空间 L2 仍会在 30 像素处饱和，作者用 Weyl 定律（λk ∝ k^(2/d)）论证白化会使大量方向快速变化，压过少数慢方向；(3) 用模拟器替换预测器作为 oracle 做对照，发现 CEM 选出的计划中位预测代价为 0.29，而在模拟器回滚中真实代价为 1.01（optimizer's curse）。基于这些诊断，作者提出 Planning from Imitation，包含三个组件：用 hindsight goal 训练的 goal-conditioned 模仿先验 MLP（π，隐空间 zt、zg → 用 25 步动作的高斯先验作为 CEM 初始均值）；慢特征代价 d²_β=∑λ_i^(−β)(vᵢᵀ(z−g))²，其中 (λ,v) 由 20k 帧上按广义特征值问题 C∆v=λCv 闭式求解，取 β=2，不改动冻结的 encoder 与单个 predictor；以及每轮在自采轨迹上微调预测器（batch 中 75% 用原始数据、25% 用 on-policy 片段），并把搜索蒸馏回先验策略（DAgger 式，PushT 从第 4 轮开始）。",
+        "key_contributions": [
+          "指出标准 JEPA world-model 评测协议（起点、目标同轨迹）系统性偏向模仿策略，并提出含 OFF、P3、P10、CROSS、FAR 的五种 start–goal 设定 + 同数据训练的模仿 baseline 的评测方案",
+          "解释 whitening-type regularizer（SIGReg）下隐空间 L2 距离为何在几十像素处饱和，并给出无需重训的闭式 slow-feature cost（SFA），在 LeWM 与 DINO-WM 上均恢复远期目标可达性",
+          "用模拟器 oracle predictor 证明规划瓶颈在预测器对搜索选中计划的乐观偏差（optimizer's curse），并提出用规划器自身轨迹训练单个 predictor 的 on-policy refinement",
+          "在 PushT 五个设定上全部超过所有 planner 与同数据模仿，且规划单步耗时（0.32 s）与 LeWM（0.33 s）持平"
+        ],
+        "sim_benchmarks": [
+          "PushT",
+          "Cube (OGBench)",
+          "Reacher (DMC)",
+          "TwoRoom (stable-worldmodel)"
+        ],
+        "real_robot": "未做真机实验，全部在 stable-worldmodel / LeWM 官方仿真环境（ViT-tiny encoder，224×224，192 维 latent）中进行",
+        "datasets": "LeWM 官方发布的四套离线轨迹数据集（TwoRoom 0.92M 帧、Cube 2.01M 帧、Reacher 2.01M 帧、PushT 2.34M 帧），未使用 OXE/DROID；on-policy 数据为规划器自身在仿真中采集（PushT 9 轮共 0.91M executed steps + 7.26M replayed steps，1.9 h on RTX 6000D）",
+        "results_headline": "PushT 上 OFF 84.6% / CROSS 59.4%，对同数据模仿 69.8% / 8.2%、LeWM latent L2 42.8% / 12.2%；TwoRoom 远端目标 L2 仅 1.7% 而 SFA 达 77.8%；DINO-WM 加 SFA 后 PushT OFF 从 36.7% 升到 65.3%；oracle predictor + 蒸馏先验为 95.2%，显示预测器仍是主要瓶颈。",
+        "baselines": [
+          "LeWM + latent L2",
+          "Learned temporal distance (MLP 回归步差)",
+          "Data-graph geodesic（20k latent 的 kNN 图）",
+          "TD-JEPA / Progress-JEPA cost head",
+          "DINO-WM",
+          "DINO-WM + SFA",
+          "LeWM + SFA + prior",
+          "LeWM + SFA + prior + pessimistic ensemble（PLDM 式）",
+          "Goal-conditioned imitation（先验 / 同数据训练版）",
+          "Oracle predictor（模拟器替身，上界）"
+        ],
+        "limitations": "完整方法只在 LeWM 一个模型家族上验证，且 encoder 冻结，DINO-WM 上只测 SFA 代价（3 seeds）；on-policy 轮次用了离线 baseline 没有的 0.9M 环境交互步数；PushT 上 β*=1+d/2 会高估最优 β，轮数与停止轮次是用评估 seed 上的 pilot 定的；Cube 上模仿在完全覆盖的官方/跨轨迹/远目标上仍更强，预测器的乐观偏差未根除。",
+        "code_release": "开源：https://github.com/rzh-98/planning-from-imitation",
+        "relevance_detail": "这篇直接命中 V3/LWv2 的核心问题：它系统分析了 JEPA 式 latent world prediction 中几个具体假设。对隐空间 L2/implicit JEPA 目标来说，它给出了一条反直觉但可复用的结论：whitening-type 正则化会让隐空间距离在短程饱和（TwoRoom 中 R²=0.992 仍无法表示远端距离），而按 slowness 加权（广义特征值闭式解、β=2）就能不重训恢复远目标梯度。同时，它用 oracle predictor 量化了 action-conditioned predictor 的乐观偏差（optimizer's curse：预测 0.29 → 真实 1.01），并说明只在 predictor 见过的动作序列上微调即可把真实代价降到 0.43，这对“action head 挂哪、predictor 是否需要在策略自身分布上训练”有直接参考价值。评测协议部分（start 和 goal 同轨迹会让规划失效、CROSS 设定下 12.2%）也提示内部 RoboTwin 评测应加入跨轨迹目标与同数据 imitation 基线。",
+        "followup": "重点读 Sec. 3.3 的饱和机制与 Weyl 定律推导、Sec. 4.2 的 SFA 闭式代价与 Sec. 10 的 β 扫描，以及 Sec. 3.4 / Fig. 4 的 optimizer's curse 分析、Tab. 2 的逐组件消融（先验 +7.8–17.0，首轮 on-policy +8.6–17.0）。"
+      }
+    },
+    {
+      "rank": 14,
+      "key": "arxiv:2612.22650",
+      "title": "WindowWorld0: The Interface Between Video Prediction and Robot Control",
+      "title_zh": "WindowWorld0：视频预测与机器人控制之间的接口",
+      "score": 9,
+      "bucket": "direct",
+      "domain_fit": 10,
+      "transfer_value": 8,
+      "novelty": 8,
+      "authors": [
+        "Bingye Chen",
+        "Hao Dong",
+        "Hongfei Niu",
+        "Houlong Xiong",
+        "Naiting Zhong",
+        "Peisen Jia",
+        "Qian Zhu",
+        "Ran Cheng",
+        "Travis Davies",
+        "Wenqun Wang",
+        "Xinyi Xie",
+        "Xiuxiu Zhang",
+        "Yiyu Ren",
+        "Youchao Zhang",
+        "Youzhang He",
+        "Zechen Wang",
+        "Zhenqi Qiu",
+        "Ziyang Liu"
+      ],
+      "source": "arxiv",
+      "arxiv_id": "2612.22650",
+      "url": "http://arxiv.org/abs/2612.22650v1",
+      "published": "2026-12-14",
+      "tldr": "用单个 transformer 在共享 flow 时间下同时去噪每相机两个未来视频 latent 与 32 步动作块，围绕相机编码、2+2 时序窗口和相对末端位姿三个接口决策设计，真机七任务平均成功率 65.1% 超过 π0.5 的 56.6%。",
+      "why": "其消融显示接口设计（窗口布局、状态稠密反馈、相对位姿动作）带来的收益远超增加机器人视频预训练数据，这对 VLA 与视频世界模型的动作头挂载位置和闭环反馈设计是直接可用的工程结论。",
+      "hits": [
+        "H:robot foundation model",
+        "M:video prediction",
+        "M:long-horizon",
+        "M:teleoperation"
+      ],
+      "deep": {
+        "problem": "联合视频预测与动作学习的 robot foundation model 中,究竟是视频/世界模型目标本身、还是视频与动作相接的\"接口\"决定真机成功率。论文主张:决定成败的是 token 化布局、时间窗口如何分配、动作参照系这三项接口设计,而不是 loss 权重或视频数据量。",
+        "method": "WindowWorld0 是单 transformer 的多模态 flow-matching 模型:同一共享 flow time τ 下,一个去噪器同时回归未来两个视频 latent(每相机)与 32 步 end-effector 动作 chunk,无独立 inverse-dynamics 阶段。三项接口设计:(1) tri-view tokenization,每个相机独立过一次冻结 VAE(共享权重)、latent grid 沿宽拼接并加 camera index,缺相机则无 token;(2)\"2+2\" 窗口,每视角 4 个 latent 覆盖 1.6 s,输入 17 个 30 Hz 密集状态、输出 32 个 30 Hz 动作;(3) 动作与状态都取测量轨迹、表达为相对当前法兰的 SE(3) 位移(6-D rotation + 绝对 gripper),按构造消除命令-测量 2.1 帧延迟。预训练为 1:1 混合开放视频窗(状态置零、仅视频 loss)与机器人窗,λ=50(动作误差平台点),10 步 Euler 采样 shift 5。",
+        "key_contributions": [
+          "给出三项可测量、可对照的\"接口\"决策:tri-view tokenization(−21% step 时间、−19.9 GB/GPU、真机 +23.0 点)、2+2 窗口(1.79× 吞吐、−47% 显存、−24% rollout 误差)、相对测量目标(消除 2.1 帧源相关命令超前、目标平移跨度 0.44–0.58 m 降到 0.21–0.26 m)。",
+          "证明视频与动作两目标并非通过梯度共享协作:共享 trunk 内两者梯度中位 cosine 仅 0.003,真正共享的是 token 序列;λ 应设在动作误差平台而非 loss 平衡点。",
+          "20,000 步稳定大规模配方:225.3 M 窗口、88 张 B300、2,933 GPU-hours;配合流式数据拉取、逐窗口遥测、精确续训,以及从 10.2 s 降到 6.0 s/step(46.9 ms/window)的内核优化包。",
+          "不仅报告正收益,还剖析两个 fail mode:warmup 末期的 action loss 尖峰是 action 输出层优化器状态问题(相对步长约 backbone 的 35×,最大 29.5× 中位数),静态窗口 ~5 mm 漂移源于缺乏 stationarity prior。"
+        ],
+        "sim_benchmarks": [
+          "无(全部为真机 + held-out 离线评估,未使用仿真 benchmark)"
+        ],
+        "real_robot": "双臂遥操作平台(两个采集项目,gripper 硬件不同、各用独立运动学模型),7 个任务:擦白板、把瓶子立正、多物体 sorting、以及 4 个选择式采摘(紫葡萄、绿葡萄、一颗山竹、两颗山竹)。测试员复位到预定义初始条件(1–17 种/任务)并判定,每格约 50+ 有效试次;每任务 post-training 数据 1.2–5.7 h,4 个水果任务共享一个模型,取 epoch-10 checkpoint,8 GPU、batch 256、lr 5e-5。",
+        "datasets": "31 个开放视频语料共 25.75 TB、281,524 episodes(含 Ego4D/EPIC-Kitchens、DROID、AgiBot World、Gen-HumanEgo、Eidon、RealOmni 等,按合法中心帧数平方根温度采样)+ 约 7,030 h 双臂遥操作(生产车队约 266k episodes/5,860 h + 合作方 211k episodes/1,170 h),过滤与 edge padding 后 718 M 合法机器人窗口;实际 20,000 步只消耗合法机器人的 15.7%。",
+        "results_headline": "每任务 post-train 后真机七任务均值成功率 65.1%,高于 π0.5(2,100 h 同域预训练)的 56.6% 与 π0.5 base 的 40.6%;同一 V1 checkpoint 从 canvas 换到 tri-view 由 39.7% 升到 62.7%(+23.0 点),而机器人预训练仅再加 2.4 点;单 multi-task checkpoint 63.5%(−1.6);open-loop 32 步位置误差 17.5 mm vs 保持姿态 32.2 mm、匀速 35.7 mm,第 32 步 33.1 vs 59.2 vs 79.5 mm。",
+        "baselines": [
+          "π0.5 + 2,100 h in-domain pretraining (56.6%)",
+          "π0.5 base (40.6%)",
+          "V1 canvas (39.7%)",
+          "V1 tri-view (62.7%)",
+          "video backbone, no robot pretraining (36.1%)",
+          "hold pose / constant velocity (open-loop error baselines)",
+          "WindowWorld0-MT multi-task checkpoint"
+        ],
+        "limitations": "静态窗口预测漂移约 5 mm(保持姿态仅 0.58 mm),而长时程多物体 sorting 所有方法均 ≤26%,作者判定这是任务进度表征缺失而非感知问题;此外 open-loop 数据取自 step-15,000(保守)、每格样本量约 50 次导致 ±13 点 Wilson 区间、部分任务开始条件集不一致、warmup 尖峰的机制干预未在全规模验证。",
+        "code_release": "论文未提",
+        "relevance_detail": "这篇是对\"在 VLA 里加 latent world prediction 到底值不值\"最直接的一次大规模对照:它用 5 个全尺寸版本的受控实验说明视频/动作梯度几乎正交(中位 cosine 0.003),联合训练真正的收益来自共享 token 序列与时间基准而非梯度对齐——正对应 V3/LWv2 里 predictor/target 设计与 action head 挂载点的选择;其中\"把状态历史换成噪声 → rollout 误差 2.30×\"证明了密集状态条件是把 predictor 变成反馈律的关键(对你讨论 action conditioning 与状态条件孰为主很有用),而\"同一视频 backbone 仅换 tokenization 就从 39.7% 到 62.7%\"直接说明你的 latent 布局/多相机 token 化可能比 objective 更吃分。表 1 与 Fig. 14 的一轴一变量对照、λ=50 平台与动作目标相对化的构造性消偏(消除 2.1 帧命令超前)也可直接复用到你的动作参数化与数据混合策略。",
+        "followup": "重点看 Section 4.3(2+2 窗口与 state-noising 2.30× 实验)、Table 1 / Fig. 14(接口逐项归因)与 Section 8.3(open-loop 误差按位移分桶),再看 Section 6.4 的 warmup 尖峰机制分析与 Appendix D 的内核/复现细节。"
+      }
+    },
+    {
+      "rank": 15,
+      "key": "arxiv:2612.19374",
+      "title": "From Representation Learning to Reshaping Latent Geometry in World Models",
+      "title_zh": "从表示学习到重塑世界模型中的潜空间几何",
+      "score": 9,
+      "bucket": "direct",
+      "domain_fit": 9,
+      "transfer_value": 9,
+      "novelty": 8,
+      "authors": [
+        "Rémi Al Ajroudi",
+        "Oumayma Bounou",
+        "Frederike Dümbgen"
+      ],
+      "source": "arxiv",
+      "arxiv_id": "2612.19374",
+      "url": "http://arxiv.org/abs/2612.19374v1",
+      "published": "2026-12-11",
+      "tldr": "指出潜世界模型的表示度量一致性差（潜距离与到目标的最优代价不对齐），提出用任务代价或轨迹时序顺序重塑潜空间几何，并给出基于任务相关状态变量恢复的廉价表示充分性检验，TwoRoom 中冻结编码器后仅训练潜空间即把 CEM 规划成功率从 11% 提到 90%。",
+      "why": "直接对应 V3/LWv2 的潜空间几何与表示塌缩问题：证明视觉表示训练到一定程度后瓶颈在潜空间度量而非编码器，并给出可提前判断“是否该在潜空间继续适配”的充分性检验。",
+      "hits": [
+        "H:world model",
+        "M:latent world",
+        "M:goal-conditioned",
+        "C:representation learning",
+        "C:planning"
+      ],
+      "deep": {
+        "problem": "潜空间世界模型 (latent world model) 只用 few-step 预测精度来评价表征质量，但 goal-conditioned planning 实际上是用“预测终态到目标的 latent 欧氏距离”来排序候选动作；两者并不对齐。论文指出：没有一个恰当监督时，latent 距离与任务空间中的最优到达代价（metric consistency）几乎无关，导致规划器把“隔墙的邻点”当成近点。",
+        "method": "在 LeWorldModel（encoder + predictor + SIGReg 正则，192 维 latent）上，冻结视觉 encoder 和原始 projection head，只训练一个两隐层 MLP residual latent adapter（输出 192 维，残差 scale 0.1，最后一层零初始化）和 predictor，全部 loss 都算在 adapted 表征 y=A(z) 上。除了 temporal straightening Ls，作者提出两个几何监督：L_geo（Sec 3.3.2）用 batch 内最小二乘拟合比例系数 α_B，再以 Huber loss 让 ‖y_i−y_j‖ 正比于 A* 最短路径代价 d*_ij；L_order（Sec 3.3.3）用 RankNet 式排序损失，在已记录轨迹 D 中要求越晚靠近终点的状态与终点 latent 距离越小，并用窗口 RMS 距离 ρ 归一化。同时定义 metric consistency 误差（成对排序错误率）和 representation sufficiency 探针测试（用 MLP probe 恢复任务相关状态变量，如 agent 位置，中位误差 < 1 px）。",
+        "key_contributions": [
+          "提出 metric consistency 量化指标（成对 latent 距离排序与最短路径代价排序的一致率），并证明未加监督时该指标在大距离段接近 50% 随机水平。",
+          "给出两个几何强化目标：比例最短路径监督 L_geo 与只用轨迹时间顺序的 L_order，后者不需要 A* 路径或地图，在 TwoRoom 上 CEM 规划成功率从 27.4% 提升到 88.1% / 89.6%。",
+          "提出 representation sufficiency 探针测试，并实证它是“冻结 encoder、只在 latent 空间适配”的早期信号：epoch-2 checkpoint 位置误差已 sub-pixel，但 CEM 成功率只有 11%，继续视觉训练 19 epoch 也只 plateau 到 37%，而冻结后 latent 适配 6.5 分钟就到 88-90%，端到端便宜约 4.3×。",
+          "展示方法可迁移到另一环境 Cube（机械臂推方块），L_order 把 4 cm 内成功率从 14.8% 提升到 36.2%。"
+        ],
+        "sim_benchmarks": [
+          "TwoRoom (LeWorldModel 视觉导航)",
+          "Cube (机械臂推方块)",
+          "PushT (尝试但未见提升)"
+        ],
+        "real_robot": "未做真机实验（全部在 TwoRoom / Cube / PushT 仿真上做）",
+        "datasets": "论文未使用 OXE/DROID 等公开数据集；使用 TwoRoom 与 Cube 环境自带 demo 轨迹，另用同一 noisy expert policy 自采集 4,000 条轨迹，并用地图上 A* 计算最短路径作为 privileged 监督",
+        "results_headline": "TwoRoom 300 个长程任务上 CEM 平均成功率：Base 27.4% → Ls 41.1% → L_geo 88.1% → L_order 89.6%（Adam 下为 28.4% → 58.3% → 76.6% → 81.2%）；Cube 上 ≤4 cm 成功率 14.8% → 36.2%；同样 latent 适配约 6.5 分钟，比继续视觉训练便宜 4.3×（53 min vs 3 h 49 min）",
+        "baselines": [
+          "Base (L_base = L_pred + λSIGReg)",
+          "Temporal straightening Ls (Wang et al., 2026)",
+          "持续视觉训练（不冻结 encoder）",
+          "CEM vs Adam 两种规划器"
+        ],
+        "limitations": "作者承认：在两间房加 Cube 上有效，但在 PushT（欠驱动、需推杆绕行）上至今未见提升；sufficiency 测试需要 privileged 的“任务相关状态变量”定义；方法在复杂操作任务（pick-and-place、欠驱动推动）上可能还需子任务级重塑与更高层接触相关计划。",
+        "code_release": "论文未提开源链接（正文有 reproducibility statement 与详细附录协议，但没有 github URL）",
+        "relevance_detail": "对做 JEPA 式 latent future prediction 的世界模型/VLA 极直接：论文说明“latent 几何一致性”是 planning 成败的关键，而一般 one-step 预测 loss 并不监督它——这正好对应 latent world model 里 predictor/target 设计与表征坍塌之外的另一条崩塌模式（几何失配）。其中 Sec 3.3.2/3.3.3 的两个 loss（比例距离回归、轨迹时间排序）都是可直接移植的监督信号，而 L_order 不需要任何最短路径/特权信息，只依赖已录轨迹的顺序，适合作为 V3/LWv2 中 latent 未来预测的辅助目标。Table 7（Appendix C.3）尤其有用：在完全相同的 recorded 轨迹上，只把时间排序换成 cosine 惩罚，成功率从 88.3% 降到 79.9%，说明“远端目标 vs 中间状态的排序比较”是主要收益来源；Figure 5a/5c 更给出反直觉结论——位置可 sub-pixel 解码时规划成功率仍只有 11%，即表征“信息已编码”和“可用于 Euclidean 打分规划”是两件事，这直接质疑 V3/LWv2 中把 latent 预测接到 action head 时对 representation 是否已足够的假设。Appendix A.1 的 adapter 细节（零初始化最后一层、残差 scale 0.1、SIGReg 作用在 adapted 输出上防止全零坍塌）也可复用。",
+        "followup": "重点看 Sec 3.3.2-3.3.3 与 Fig 1/4 的 metric consistency 度量，再看 Appendix C.3 Table 7（recorded vs A* 数据消融）、Table 11（loss 权重敏感性）与 Appendix A.1 Table 1 的 adapter/优化配置。"
+      }
+    },
+    {
+      "rank": 16,
+      "key": "arxiv:2612.21260",
+      "title": "Don't Shoot from One End: A Preplay Planner for Frozen JEPA World Models",
+      "title_zh": "不要从一端射击：面向冻结 JEPA 世界模型的 Preplay 规划器",
+      "score": 9,
+      "bucket": "direct",
+      "domain_fit": 9,
+      "transfer_value": 9,
+      "novelty": 8,
+      "authors": [
+        "Zihan Jin",
+        "Shawn Li",
+        "Yuehan Qin",
+        "Defu Cao",
+        "Yue Zhao"
+      ],
+      "source": "arxiv",
+      "arxiv_id": "2612.21260",
+      "url": "http://arxiv.org/abs/2612.21260v1",
+      "published": "2026-12-14",
+      "tldr": "针对冻结 JEPA 世界模型在需要绕路的长程任务上规划失败的问题，提出 Preplay：用轻量逆动力学模型提出动作、由冻结世界模型验证可达性，从而把训练轨迹拼成可执行转移图并无需反传地规划。",
+      "why": "它直接击中 V3/LWv2 的核心问题——冻结潜空间里哪些转移真正可执行、潜距离不等于可达性，其逆动力学提议+世界模型验证的可行性测试与图式规划可直接借鉴到潜空间世界预测的动作头与规划设计。",
+      "hits": [
+        "H:world model",
+        "M:JEPA",
+        "M:long-horizon",
+        "C:planning"
+      ],
+      "deep": {
+        "problem": "预训练 JEPA world model 的 latent 预测很准,但现有 planner 都是 single-end shooting(只固定当前状态、把 rollout 末端推向 goal),而 latent 距离不等于可达性,导致需要先远离 goal 再绕行的 long-horizon detour 任务全部失败(平均 SR 仅 8.0%);若两端都固定成 boundary-value 问题,又会遇到新问题:在冻结、无标签的 latent 空间里,哪些转移是真正可执行的?",
+        "method": "提出 Preplay:训练一个 3 层 MLP 的 inverse dynamics model(IDM,1.5MB)g_ψ(z_t, z_{t+1}) 预测动作块,其 loss 的关键项是让预测动作经冻结 predictor Φ 后真正到达 z_{t+1}(L = 0.5‖â−a‖² + 1.0‖ā−a‖² + 0.15 平滑项 + ‖Φ(z_t, clip(â))−z_{t+1}‖²/δ̄²);由此定义可行性分数 c(z_i,z_j)=‖Φ(z_i, clip(g_ψ(z_i,z_j)))−z_j‖²/δ̄²(δ̄ 为训练转移的中位步长,c<0.25 判为可执行)。以全部训练帧为节点、观测时间边 + 16 近邻 bridge 边(需过可行性测试)离线构图,查询时用 Dijkstra + shortcutting 求可行 latent 链,再用 IDM 一次批量前向还原动作(无需对 world model 反传,P=0)。另有 surprise test(e_t > err_q99 且预测位移 > 0.2δ̄ 且实际位移 < 0.5×预测位移)检测不在图像中显示的障碍,触发后提高被阻塞区域边权并重规划(专家数据无绕路时改用侧向试探绕行)。",
+        "key_contributions": [
+          "把冻结 world model 本身当作碰撞检测器:IDM 提议动作 + 冻结 Φ 验证落点,给出无标签、无梯度的 latent 步可行性判别(真实步得分 0.015–0.065,随机对高 25–291 倍)。",
+          "一个 plug-in boundary-value planner:在可行转移图上 Dijkstra 规划,long-detour 平均 SR 从 8.0%(CEM)提升到 85.0%,world model 调用约 50 次/plan,比 CEM 少约 1,400×(72,000 次),且超越 jointly 训练的 INTACT(24.0%)。",
+          "无需标签的 surprise test 重规划:配合图规划可在不可见障碍上把 SR 从 2%→66%(TwoRoom 隐墙)、0%→46%(Reacher 隐弧)、0%→42%(跨门 detour + 隐墙),Push-T 碰撞次数降 64%;单独把该测试加到 CEM/INTACT 上几乎无效(0%/12%)。",
+          "发布 13 个带 seed 的测试套件(650 个 held-out 任务,覆盖 detour、可见/不可见障碍、物理参数变化),并验证同一配置可零改动挂到冻结的 INTACT world model 上(平均 24.0%→66.5%)。"
+        ],
+        "sim_benchmarks": [
+          "TwoRoom",
+          "Reacher",
+          "Push-T",
+          "Cube(UR5e 3D pick-and-place)",
+          "stable-worldmodel benchmark",
+          "PreplayWM-OOD 13 个套件 / 650 任务"
+        ],
+        "real_robot": "未做真机实验。全部实验在稳定-worldmodel 基准的四个仿真环境(含 UR5e 六关节臂的 3D Cube 抓取放置)中完成,world model 用官方冻结的 LeWorldModel 与 INTACT 权重。",
+        "datasets": "仅使用冻结 world model 原本的无标签训练轨迹 {(I_t, a_t)}(每环境 9.5k–33k 帧,用于建图与训练 IDM);明确不使用 reward、物体坐标、障碍掩码或像素 decoder。未使用 OXE / DROID 等通用机器人数据,上游数据采集细节未说明。",
+        "results_headline": "Suite 1B long-detour 平均 SR:LeWorldModel+Preplay(P=0)85.0% vs CEM 8.0% / IVP-Adam 11.5% / IVP-LBFGS 2.0% / INTACT+Direct 18.5% / INTACT+Guarded 24.0%,且 world model 调用 50 次/plan 对 CEM 的 72,000 次(约 1,434×);standard Suite 1A 上达 95.5%(P=0)/96.5%(P=10)。",
+        "baselines": [
+          "LeWorldModel + CEM (CEMSolver, 300 samples × 30 iters)",
+          "IVP-Adam (GradientSolver, 100 samples × 30 steps)",
+          "IVP-LBFGS (16-restart shooting)",
+          "INTACT + Direct",
+          "INTACT + Guarded (GuardedCEMSolver)"
+        ],
+        "limitations": "两个关键阈值(可行性 c<0.25、stuck ratio 0.5)靠人工设定,换域可能需要重调或学习;对改变物理参数(2× Push-T、2.5× Cube)只做到不误报、并不在线自适应。专家直推数据(Push-T/Cube)的图里无绕行路线,不可见障碍下 SR 仍只有 10%/0%;全局图像嵌入会被可见变化误导(可见红墙使 latent 偏移约 0.57δ̄,SR 仅 28%);窄通道场景剪枝会把图剪断(复合套件剩 42%);此外 INTACT+Ours 66.5% 仍明显低于 85.0%,说明被 actor loss 塑形的 latent 空间不太适合图规划。",
+        "code_release": "开源:代码 https://github.com/Zihan-Zoe/PreplayWM (MIT),4 个已训练 IDM(共 6MB)与 13 个测试套件(CC-BY-4.0,<1MB);OOD 数据 https://huggingface.co/datasets/Zihan-Zoe/PreplayWM-OOD;不重发布上游权重,脚本自动下载官方 LeWorldModel/INTACT 权重。",
+        "relevance_detail": "对 V3/LWv2 的 latent world prediction 有直接可借鉴的两个机制:其一,Section 3.1 的 IDM「经冻结 Φ 反传到达项」训练目标,正好回答「action head 该挂在哪、用什么信号训」——用 predictor 的到达误差而不是 noisy 动作回归来监督逆模型;其二,Table 3 的 polish 消融给出反直觉结论:对冻结 predictor 做梯度精修(P=10)平均 SR 反而从 85.0% 降到 78.5%,因为梯度会利用模型误差,提示在 VLA 上做 latent world model 的 rollout 精修要谨慎;Table 4 进一步显示纯预测目标(train-only-prediction)学到的 latent 比 actor loss 塑形的 latent 更适合图规划(Cube 外平均 +42.5 点),这是对 predictor/target 设计的有力证据。可行性分数 c 本身也可当作无需标签的 latent 转移「可执行性」度量,用于过滤合成动作或做动作条件数据的质量筛选;「Preplay」命名对应海马 preplay(Dragoi & Tonegawa 2011),是大脑在执行前先在 latent 空间预演整条路径的做法。",
+        "followup": "重点看 Section 3.1 的 IDM loss 与 Appendix B 的可行性分数诊断(真实/随机转移的 c 值分布与 probe R²),再看 Section 5.2 + Table 3 的 polish 步数消融和 Table 4 关于 latent 空间可规划性的对比。"
+      }
+    },
+    {
+      "rank": 17,
+      "key": "arxiv:2612.22942",
+      "title": "Track Action Model: Repurposing a 3D Point Tracker as a Generalizable Manipulation Policy",
+      "title_zh": "Track Action Model：将 3D 点跟踪器改造为可泛化的操作策略",
+      "score": 9,
+      "bucket": "direct",
+      "domain_fit": 9,
+      "transfer_value": 8,
+      "novelty": 8,
+      "authors": [
+        "Jini Yang",
+        "Chenglin Cui",
+        "Seungryong Kim",
+        "Changjae Oh"
+      ],
+      "source": "hf_papers",
+      "arxiv_id": "2612.22942",
+      "url": "https://arxiv.org/abs/2612.22942",
+      "published": "2026-12-15",
+      "tldr": "TAM 把预训练的视频扩散 3D 点跟踪器改造成操作策略，从单帧 RGB-D 预测稠密 3D 场景运动，再由动作头读取任务相关点的运动潜变量输出机器人位姿与夹爪序列。",
+      "why": "它给出一种“以稠密 3D 点轨迹作为动作条件世界表示”的范式，仅用合成数据即可零样本迁移到真实遮挡与倒水任务，对 V3/LWv2 中未来潜变量预测与动作头挂载位置的设计有直接参考价值。",
+      "hits": [
+        "C:synthetic data",
+        "S:hf_curated"
+      ],
+      "deep": {
+        "problem": "如何把预训练视频扩散 3D 点跟踪器的运动先验迁移成机器人操作策略，让预测动作与初始场景几何和未来场景运动显式对齐，并实现纯合成数据训练到真实世界的零样本与 10 条演示少样本泛化，而不依赖 RGB 未来视频生成。",
+        "method": "TAM 将 TrackCraft3R 的 video DiT 3D tracker 改造为策略：保留初始帧 reference latents T0，用可学习 future latents 替代未来帧 anchor，经 language cross-attention 在单次前向中预测共享 motion latents Z_k（K+1=22 个预测槽），track head 解码为稠密 3D 轨迹。Action head 先用 mask head 预测 object/destination/gripper mask，再由 grounded point tokenizer 从初始 pointmap P0 选点，把 Z_k 的未来位移/可见性 latent、初始 pointmap latent、相对初始 TCP 与组中心的 offset、upward direction 和组 embedding 拼成 point tokens。Action query 由初始机器人状态 s0 与语言 latent 构成，经 point cross-attention 和 temporal self-attention 读出 TCP 位置（初始点坐标注意力加权 + offset）、相对 6D 旋转和 gripper logit；训练用 LoRA rank 128 适配 DiT，并联合优化 L = 300 Ltrack + Lvis + 0.5 Lmask + 0.1 Lattn + 0.1 Laction，主干与预训练 track head 冻结。",
+        "key_contributions": [
+          "提出 TAM：将 video diffusion 3D tracker 转为操作策略，共享 forecast latents 同时支持稠密 3D 轨迹预测与完整机器人动作序列预测。",
+          "提出 reference-based action readout：将 motion latents 与初始场景几何 P0、任务 mask 选点和初始机器人状态配对，显式建模点、机器人与任务角色之间的关系。",
+          "构建 40,792 条 MuJoCo 合成演示（18,048 scenes / 2,115 houses / 407 objects / 58 categories），带时空对齐的稠密 3D tracks 与机器人动作。",
+          "证明纯合成训练可零样本迁移到真实遮挡/干扰物/倒水任务，并可用 10 条真机演示学习新任务且适应新布局；联合 track 监督在动作学习中保持预测精度并显著提升成功率。"
+        ],
+        "sim_benchmarks": [
+          "SimplerEnv (WidowX)",
+          "LIBERO-Spatial / LIBERO-PRO（仅附录 J，正文未给数值）"
+        ],
+        "real_robot": "Franka Emika Panda 7-DoF + Robotiq 2F-85 夹爪 + 侧视 Intel RealSense D435i RGB-D（wrist view 仅提供给需要的 baseline）；零样本评估 4 个 suite（Occlusion / Grounding / Thin objects / Pouring），每 suite 10 trials；少样本任务为 Open Toolbox 与 Build Bridge，每任务采集 10 条演示（10-Similar 与 10-Diverse 两套），每条件 5 trials；TAM 从初始 RGB-D 单帧开环执行完整动作序列。合成训练使用 Franka FR3 + Robotiq 2F-85。",
+        "datasets": "自建 MuJoCo 合成数据：40,792 successful episodes、18,048 scenes、2,115 houses、407 objects、58 categories，基于 MolmoSpaces assets，含从仿真状态直接计算并与动作对齐的稠密 3D tracks；少样本实验用 TrackEverything 从真机演示提取 pseudo 3D tracks；未使用 OXE/DROID 训练（仅在 SimplerEnv 对比中涉及）。",
+        "results_headline": "纯合成训练后零样本真机 4 个 suite 得分均最高：Occlusion 70 / Grounding 100 / Thin objects 80 / Pouring 90（MolmoBot 为 30/45/70/N.E.，NovaFlow 为 20/0/5/15）；10 条演示少样本下 Open Toolbox 10-Diverse Large 4/5 全成功，Build Bridge 10-Diverse OOD 2/5 而所有 baseline 0/5；SimplerEnv WidowX 平均成功率 32.3%、grasp 72.9%、Carrot→Plate 79.2%，平均成功率低于 SoFar 58.3% 但 grasp 为 learned policy 中最高；训练策略消融 Joint 19/20（95%）vs 2-stage 11/20（55%）vs action-only 5/20（25%）。",
+        "baselines": [
+          "NovaFlow",
+          "MolmoBot",
+          "DP (Diffusion Policy)",
+          "DP3",
+          "3PoinTr",
+          "µ0",
+          "π0.5",
+          "RT-1-X",
+          "OpenVLA",
+          "Octo-Base / Octo-Small",
+          "RoboVLM",
+          "SpatialVLA",
+          "SoFar"
+        ],
+        "limitations": "作者承认 TAM 需要 RGB-D 输入才能 grounding 到 3D 几何，且当前为开环执行，没有闭环重规划；此外 SimplerEnv 上平均成功率仅 32.3%，Stack 4.2%、Eggplant 16.7% 仍偏低，零样本真机依赖单一初始视角。",
+        "code_release": "论文声明 code 与 dataset 将公开发布，项目页为 https://cvlab-kaist.github.io/TAM；当前未提供 GitHub 链接。",
+        "relevance_detail": "这是直接对口的 world/action model 工作：把 video DiT 的未来运动 latent 作为共享表征，再由 action head 读出动作，与 V3/LWv2 的「先预测未来 latent、再挂 action head」接口同构（虽然不是 JEPA 的 EMA-target 自监督，而是用 dense 3D tracks 显式监督）。最值得看的是 Sec 3.3 / Fig 1(b) 的 reference-based action readout：action query 不直接读全局 latent，而是读由 object/destination/gripper mask 选出的点 token，并把 motion latent 与初始 P0 几何、相对 TCP/组中心 offset 和组 embedding 绑定，这正面回答了「action head 接在哪、如何用初始几何锚定预测」。Table 3 与 Fig 6(b) 提供了对本项目最直接的证据：训练 action 时保留 dense track supervision 的 Joint 方案成功 19/20（95%），显著高于 2-stage 11/20（55%）和 action-only 5/20（25%）；且 2-stage 在 action 阶段 forecasting 误差上升，而 Joint 持续下降（末点 Object ADE 8.68），说明预测目标不应过早丢弃，anchor 到初始帧 reference 的结构也有助于防止表征漂移。",
+        "followup": "重点读 Sec 3.3 + Fig 1(b) 的 point-token/action-query 构造、Table 3 + Fig 6(b) 的 joint vs 2-stage 消融，以及 Supp G/I 的训练策略与 action-head 消融、Supp H 的 SimplerEnv 细节。"
+      }
+    },
+    {
+      "rank": 18,
+      "key": "arxiv:2612.19947",
+      "title": "Knowing When to Stop: Risk-Controlled Internal Stopping for Vision-Language-Action Policies",
+      "title_zh": "知道何时停止:面向 VLA 策略的风险受控内部停止机制",
+      "score": 8,
+      "bucket": "direct",
+      "domain_fit": 9,
+      "transfer_value": 8,
+      "novelty": 8,
+      "authors": [
+        "Zerui Yang",
+        "Quan Xue",
+        "Weikang Guo",
+        "Haolin Ruan",
+        "Chaorui Zhang",
+        "Xiyuan Wang",
+        "Xueyan Niu",
+        "Guangcheng Song",
+        "Weixi Zhang",
+        "Wei Han",
+        "Bo Bai"
+      ],
+      "source": "arxiv",
+      "arxiv_id": "2612.19947",
+      "url": "http://arxiv.org/abs/2612.19947v1",
+      "published": "2026-12-12",
+      "tldr": "作者关闭仿真器的自动终止,发现预训练 VLA 常在达成目标后又把任务做坏,并提出一个复用动作生成隐藏状态、无需额外前向的轻量停止头,用 Learn-then-Test 在 5% 风险预算下校准。",
+      "why": "它揭示了 VLA 评估中被自动终止掩盖的“成功后自我破坏”失效模式,并给出可复用的风险校准停止规则,直接关系到 VLA 闭环执行与评测方法。",
+      "hits": [
+        "H:VLA",
+        "H:vision language action",
+        "H:vision-language-action",
+        "H:robot policy",
+        "H:OpenVLA",
+        "H:pi0",
+        "H:LIBERO",
+        "H:Meta-World"
+      ],
+      "deep": {
+        "problem": "标准 manipulation benchmark 在 simulator 的 success predicate 一成立就自动终止 episode，掩盖了 VLA 继续执行后会破坏已完成任务的 post-success regression；论文要解决冻结 VLA 在无 oracle 终止时如何选择安全停止时机的问题。",
+        "method": "提出三阶段 risk-controlled internal stopping：Stage 1 复用冻结 VLA 每次 action chunk 前向中已计算的 hidden states，与 proprioception q_t 拼成 φ_t=[z_t;q_t]（π0.5/π0 用 PaliGemma prefix 的 mean+last 4096-d，OpenVLA-OFT 用 56 个 action slots 的 mean 4096-d，SmolVLA 用 SmolVLM2 prefix 1920-d），不增加 Transformer forward。Stage 2 用 30-step freeze-and-hold 结果 h(t) 监督轻量 2-layer MLP/Ridge stop head Tcon，目标 y_con=S_con(1−h(t))，停止时保持 zero end-effector displacement 并维持上一 gripper action。Stage 3 对候选规则 r=(θ,k,g) 用 Learn-then-Test 做 α=0.05 的 finite-sample risk calibration，支持 L_con 惩罚任何 failed stop、L_harm 只惩罚 counterfactual harm，以及 Mondrian 分组与 NO_RULE 安全弃权；head 运行 <0.1 ms CPU、0 extra Transformer FLOPs。",
+        "key_contributions": [
+          "在关闭 oracle early termination 后系统量化 90 个任务、4 个 VLA 的 post-success regression：Meta-World MT50 上 SmolVLA 在 1H 的 attainment 为 52.6% 但 retention 仅 26.8%（−25.8 pp），LIBERO 2H 上 π0.5/π0/OpenVLA-OFT 掉 12.0–15.1 pp，且 <10-step 短暂 success 只占 1–6%。",
+          "提出零额外 FLOP 的冻结 VLA 内部停止框架：直接 tap 动作生成时的 hidden states，用 30-step physical hold 结果 h(t) 训练 Tcon，再用 LTT 在 α=0.05 下校准停止阈值与停止规则。",
+          "在 live closed-loop 中取得收益：Meta-World 1H 上 post-hold success 26.5%→35.6%（Lcon, +9.1 pp, −20.3% wall-clock）或 39.8%（Lharm, +13.3 pp, −32.2%），LIBERO 1H 上 retention +0.9–3.5 pp 且 wall-clock 降 29.9–35.8%，2H–3H 预算下保持 retention 不崩。",
+          "证明 hold-consequence 标签比瞬时 success 更有效：Meta-World 上 Tcon 相对 Tinst 提升 2.9–4.9 pp，相对 remaining-time 提升 10.8–12.7 pp；冻结 Tcon 在 LIBERO 上与 LoRA stop fine-tuning 的 28 组配对比较无显著差异，并能迁移到 unseen tasks（+3.9–5.1 pp）。"
+        ],
+        "sim_benchmarks": [
+          "LIBERO",
+          "Meta-World MT50"
+        ],
+        "real_robot": "未做真机实验；全部为 MuJoCo 仿真（LIBERO 7-DoF Franka 40 tasks，Meta-World MT50 4-DoF Sawyer 50 tasks）。",
+        "datasets": "未说明预训练数据；使用公开 VLA checkpoint（π0.5、π0、OpenVLA-OFT、SmolVLA）并自建仿真 rollout 训练/校准池：LIBERO 1,920 scenes，Meta-World MT50 1,600 scenes；Primary/Confirm 测试 split 各 800/1,000 scenes。",
+        "results_headline": "关闭 oracle 终止后，SmolVLA 在 Meta-World MT50 1H 的 attainment 为 52.6% 但 retention 仅 26.8%（−25.8 pp），LIBERO 2H 三个 VLA 掉 12.0–15.1 pp；Tcon 在 Meta-World 1H 将 post-hold success 从 26.5% 提到 35.6%（Lcon, +9.1 pp, −20.3% wall-clock）或 39.8%（Lharm, +13.3 pp, −32.2%），LIBERO 1H 三个模型 retention +0.9–3.5 pp 且 wall-clock 降 29.9–35.8%。",
+        "baselines": [
+          "Unmodified VLA (no stop)",
+          "Remaining-time T",
+          "Instantaneous-success Tinst",
+          "BCE Phold / Pinst",
+          "Sustained T_sust",
+          "Global timer + LTT",
+          "Per-task quantile timer + LTT",
+          "Motion-stall heuristic + LTT",
+          "Nested task-ID+(t−q_task) shortcut",
+          "Proprioception-only / VLA-hidden-only feat-LTT",
+          "External DINOv2+SigLIP / ResNet-18",
+          "Online Qwen-27B VLM judge",
+          "LoRA stop fine-tuning"
+        ],
+        "limitations": "作者 7.3 节的完整局限未在提供的正文截断中展开；从实验可读出：Tcon 训练需要离线 30-step simulator hold 分支生成 h(t) 标签（可用 27B VLM 蒸馏缓解），全部实验为 MuJoCo 仿真（LIBERO/Meta-World），未做真机；LIBERO 1H 的 retention 收益仅 +0.9–3.5 pp，且 unseen task、LoRA composition 等非 exchangeable 场景需重新做 live harm 验证。",
+        "code_release": "论文未明确给出开源链接；附录 A 提供 code identifiers / code map 与 software equivalence audit，但正文未提 GitHub URL。",
+        "relevance_detail": "这是直接面向 VLA 闭环部署的方法学论文：它指出 benchmark 的 oracle early termination 会把“先成功后破坏”的失败完全隐藏，并用极低成本把冻结 VLA 已有 hidden states 转成 stop head，对任何 VLA 推理栈都可直接复用。对 V3/LWv2 这类 in-VLA latent prediction 系统，§3.1 的 feature tap、§3.2/Table 4 的 30-step hold-consequence 标签（相对瞬时 success +2.9–4.9 pp）和 §3.3 的 LTT 风险阈值，提供了把“何时停止/保持”当作未来 latent 可预测事件的明确设计；不过论文本身不涉及 world model 或 JEPA 预测目标。",
+        "followup": "重点读 §3.1–3.3、§4.2 + Table 4（Tcon vs Tinst 的受控消融）、Table 5–6（LTT/Mondrian 与 shortcut/external vision controls）和 §6（与 LoRA stop fine-tuning 的 28 组配对比较）；若关心部署再看 §7.1 practical guide。"
+      }
+    },
+    {
+      "rank": 19,
+      "key": "arxiv:2612.19892",
+      "title": "Ego-MINT: Learning Generalist Manipulation Policies from Ego-Centric Human and Robot Data",
+      "title_zh": "Ego-MINT:从自我中心人类与机器人数据中学习通用操作策略",
+      "score": 8,
+      "bucket": "direct",
+      "domain_fit": 9,
+      "transfer_value": 8,
+      "novelty": 8,
+      "authors": [
+        "Renming Huang",
+        "Junxi Lai",
+        "Panpan Cai",
+        "Cewu Lu"
+      ],
+      "source": "hf_papers",
+      "arxiv_id": "2612.19892",
+      "url": "https://arxiv.org/abs/2612.19892",
+      "published": "2026-12-15",
+      "tldr": "Ego-MINT 在 11,128 小时异构机器人/人类数据上,把人类手映射为虚拟夹爪、将动作锚定在初始头相机坐标系,并通过潜空间对齐与跨模态重建学习粗到细的行为词表,再用 next-scale 自回归行为 token 预测加 flow-matching 专家输出连续动作。",
+      "why": "它给出了一套处理人类视频与机器人数据不对称监督、跨具身行为抽象的具体方案,并在 LIBERO、RoboTwin、RoboCasa365 上超过 pi0.5 与 GR00T,对跨具身 VLA 数据扩展很有参考价值。",
+      "hits": [
+        "H:VLA",
+        "H:vision language action",
+        "H:vision-language-action",
+        "H:GR00T",
+        "H:LIBERO",
+        "H:RoboTwin",
+        "H:BEHAVIOR",
+        "M:egocentric",
+        "C:data mixture",
+        "S:hf_curated"
+      ],
+      "deep": {
+        "problem": "如何把机器人演示、有动作标注的人手视频和无标注的 egocentric 视频混合起来训练一个通用 VLA 策略，同时解决本体不匹配（人手上并移动的头戴相机与机器人夹爪、固定相机）和监督不对称（部分数据没有动作标签）这两个瓶颈。",
+        "method": "Ego-MINT 先把人手 3D 关键点映射为虚拟平行夹爪（拇指尖与 0.7 食指加 0.3 中指尖构成两爪），并把每个 action chunk 的 SE(3) 位姿统一表达在初始头戴相机坐标系下，以对齐人和机器人的动作表示；再用一个共享的多尺度残差量化器 Q 把视频 latent fv（DINOv3 特征经时空 Transformer 的 inverse-dynamics encoder）和动作 latent fa 编进同一个由粗到细的 behavior token 词表，训练目标包括双向 stop-gradient 的 latent alignment 损失 L_align、VQ 损失、视频和动作各模态内部重构损失（含 DCT 频域损失）以及四项跨模态重构损失（动作解码器 Da 与 forward-dynamics 解码器 Dv，后者以 F0 和 disentangle 出的 environment token Zenv 为条件）。策略侧用 PaliGemma-2.6B（SigLIP，从 π0.5 初始化）产生 context，300M Gemma 式 token predictor 做 next-scale 自回归 behavior-token 预测，300M flow-matching action expert 在 behavior token 与观测条件下生成连续 action chunk，二者通过 layerwise self-attention 交互。视频监督使用 adaptive prefix：从粗到细逐尺度检查量化置信度（与最近 codebook 距离）和歧义度（最近与次近码字距离相近），在第一个失败尺度处截断；动作监督则用全尺度 token 和 flow matching（L_FM）。",
+        "key_contributions": [
+          "提出跨模态的统一 coarse-to-fine behavior token 词表：视频与动作共享 codebook，并辅以四路（a→a, v→a, v→v, a→v）跨模态重构和动作/视频 latent 对齐，使 11,128 h 异构数据（机器人 3,218 h + 仿真 4,077 h + 标注人手视频 1,933 h + 无标注野外视频 1,900 h）可共同训练。",
+          "针对视频动作标注噪声，提出 adaptive prefix 监督：按量化置信度/歧义度逐尺度截断，仅用可靠前缀训练 next-scale 预测，动作则保留全尺度监督 + flow matching。",
+          "实证展示 61.10% vs 最强基线 43.70% 的 RoboCasa365 多任务成功率与显著更强的 OOD 泛化（LIBERO-Plus 85.78% vs π0.5 84.40%、RoboTwin Clean→Random 52.60% vs 16.90%）。",
+          "真机上验证人机混合数据价值：同一 15 条机器人 demo 下加入 15 条人类视频，成功率 65%→86.25%；5R+25H 达 68.75%，高于机器人-only 的 15R（65%）。"
+        ],
+        "sim_benchmarks": [
+          "LIBERO",
+          "LIBERO-Plus",
+          "RoboTwin 2.0 (Clean / Random)",
+          "RoboCasa365 (Multi-Task / Pretrain)",
+          "CALVIN (ABC→D)"
+        ],
+        "real_robot": "双臂机器人（型号论文未明确说明），4 个基础任务（Pick bottles、Stack bowls、Place bowl、Align blocks）+ 4 个 one-shot 迁移任务（Lift pot、Remove bowl、Transfer mic、Stack blocks，分为 Stack 2 blocks 和 Stack 3 blocks 两个阶段）；每个基础任务采 30 条机器人 demo + 30 条人类视频；每个设置每任务 20 trials、未见布局与物体位置；对比 π0.5。",
+        "datasets": "预训练混合语料共 11,128 h：真实机器人 RH20T、AgiBotWorld-Beta、DROID（3,218.05 h，EEF+joint 标签）；仿真 InternData-A1、GenieSim、RoboCasa365（4,077.32 h）；有动作标注的人手视频 EgoDex、VITRA、EgoVerse（1,933.27 h，估计 EEF）；无标注野外 egocentric 视频 Ego4D、RekaDaily、EgoLife（1,899.51 h）。",
+        "results_headline": "多任务：LIBERO 98.95%、RoboTwin Clean 91.90%、RoboTwin Random 91.20%、RoboCasa365-T 61.10%（最强基线 GR00T-N1.5 的 43.70%）；OOD：LIBERO-Plus 85.78%（Atomic 63.80% vs π0.5 39.60%；Composite-Unseen 10.60% vs 1.20%）、RoboTwin C→R 52.60%、CALVIN ABC→D 4.602；真机 30R 平均 91.25% vs π0.5 42.5%，15R+15H 86.25%，one-shot 加 15 条人类视频使 Lift pot 20%→65%、Stack 2 blocks 10%→60%。",
+        "baselines": [
+          "π0.5",
+          "GR00T-N1.5 / GR00T-N1.7",
+          "MINT",
+          "StarVLA-α",
+          "ABot-M0",
+          "Ego-MINT-S（无预训练消融）"
+        ],
+        "limitations": "作者承认方法仍依赖示范的覆盖度与质量，在需要精细操作的任务上，提升很有限：真机 Transfer mic 只有 10%、Stack 3 blocks 只有 20%，作者认为精细执行仍需要足够多的同本体 demo；未来计划引入机器人交互中的物理反馈。",
+        "code_release": "论文仅给出项目主页 renming-huang.github.io/EgoMINT，未明确说明是否开源训练代码或权重。",
+        "relevance_detail": "两条机制对 V3/LWv2 的 latent world prediction 很直接：(1) Section IV-D 的 L_align 是双向 stop-gradient 的 latent 对齐，与 JEPA 式 predictor/target 配对，图 2 的 t-SNE 消融显示三种做法都不够——只做 codebook 共享会让两种模态彻底分离，再加 cross-modal reconstruction 仍有个体视频与动作对错位，只有加上直接 latent alignment 才真正对齐；可作为设计 predictor/target 与坍塌规避的对照。(2) Section V-A 的 adaptive prefix 用量化置信度和歧义度逐尺度截断噪声视频监督——这正好对应“噪声视频标签进入 action-token 或 world-token 监督会拖垮策略”的问题，且其消融（Ego-MINT vs Ego-MINT-S 在 RoboTwin C→R 37.80→52.60）能直接量化大规模异构预训练对 OOD 的收益。(3) action 表达统一锚定在初始头戴相机坐标系（Eq.1）与把手映射到虚拟夹爪，是 cross-embodiment 动作头接入方式的可复用工程细节。另外它把 environment token 与 behavior token 解耦（Qenv / Zenv），与 latent world model 中“环境静态 vs 行为动态”的分离思路一致。",
+        "followup": "精读 Section IV-B~IV-D 的多尺度量化与四项重构损失，以及 Section V-A/V-B 的 adaptive prefix 与 flow-matching 联合训练；对照图 2 的 t-SNE 三步消融和 Table II 的 Ego-MINT-S vs Ego-MINT 泛化对比。"
+      }
+    },
+    {
+      "rank": 20,
+      "key": "arxiv:2612.22806",
+      "title": "Operator Language Model: a world model of PDEs with the precision of numerical solvers",
+      "title_zh": "Operator Language Model：达到数值求解器精度的 PDE 世界模型",
+      "score": 7,
+      "bucket": "adjacent",
+      "domain_fit": 6,
+      "transfer_value": 8,
+      "novelty": 8,
+      "authors": [
+        "Juan Diego Toscano",
+        "Qile Jiang",
+        "George Em Karniadakis"
+      ],
+      "source": "hf_papers",
+      "arxiv_id": "2612.22806",
+      "url": "https://arxiv.org/abs/2612.22806",
+      "published": "2026-12-15",
+      "tldr": "在 JEPA 框架下学习按方程特性自组织的算子潜空间，从文字描述、稀疏测量或少量样例识别控制方程，再以预测-校正方式让经典求解器施加方程约束，把误差从百分之几降到 1e-11。",
+      "why": "展示了 JEPA 潜空间可被组织成可辨识的“方程先验”，再用求解器做后验校正，这一潜空间先验加外部约束校正的范式可迁移到动作条件世界模型中抑制预测器乐观与漂移。",
+      "hits": [
+        "H:world model",
+        "M:JEPA",
+        "M:joint embedding predictive",
+        "S:hf_curated"
+      ],
+      "deep": {
+        "problem": "PDE 常以文字描述、稀疏带噪测量或少量示例解出现；现有 neural operator/foundation model 预测近似且需按方程定制，LLM agent 又需写、调试、精修代码，耗时耗 token 且易产生幻觉。论文要一个统一 world model，从这些不同形式的输入直接得到达到数值 solver 精度的 PDE 解。",
+        "method": "OLM 按空间维度设 3 个 expert（输入 classifier 路由），在谱系数空间用共享 ViT encoder E 编码状态与示例；context encoder C 把 K 条示例轨迹压成 operator latent O_t，文本则由 Qwen3.5-0.8B 前 16 层 + attention encoder E1 映射到同一 O_t；稀疏带噪测量用 point ViT E_pt + stochastic encoder E2 直接输出 (O,z_t)。Fuser F 把 O_t 与 query q 合成 z_t，predictor P 以 τ 和 O_t 为条件把 z_t 推进到 z_{t+τ}，decoder D 回到谱系数（式14-16）；O_t 像 world model 的 action 一样进入 F/P/D。训练为 JEPA：同一 operator 的示例分 online context A 与 target context B，moving-average target encoders，损失含 latent 距离、O_A-Ō 对齐、L_gen 多步跳转一致性及 VICReg+geometry 防坍缩正则（式18）。rOLM 用 identification network Ψ（或文本 problem reader）读出方程与系数，交给经典谱 solver 施加方程做 predictor-corrector 精修；方程时变时用 moving window + OLM-EnKF。",
+        "key_contributions": [
+          "提出 OLM：一个 0.8B 模型统一 30 个 PDE family（1D 19、2D 6、3D 5），从文字/稀疏测量/示例解三种输入共用 operator latent O_t 预测解。",
+          "JEPA 无标签训练使 O_t 自组织：PC1 分开 periodic 与 with walls，family 各自成簇，family 内按粘性/色散等系数排序，且 fractional 与 integer counterpart 邻接（图2）。",
+          "文本-to-PDE 通过 latent communication 绕过 agent 文本循环，rOLM 在 150 题上达到 10^-11 精度、O(1)s，token 仅几百 vs agents ~10^5。",
+          "稀疏反演：5% 点/5% 噪声下识别方程并给出不确定性（top 10% std 点占 36% squared error），OLM-EnKF 跟踪方程切换，并能由单一测量场恢复未测耦合场以及重建真实 PIV/PTV 流场。"
+        ],
+        "sim_benchmarks": [
+          "不适用"
+        ],
+        "real_robot": "不适用（非机器人论文；使用圆柱尾流 PIV 与活体小鼠脑脊液 PTV 实验流体数据）",
+        "datasets": "不适用（非机器人论文；训练数据为 30 类 PDE 的数值解，实验数据来自 cylinder wake PIV 与 mouse CSF PTV）",
+        "results_headline": "文本题 150 个上 OLM 中位误差 3–6%、rOLM 达 10^-11（O(1)s）而 5 个 frontier LLM agents 需 ~10^5 tokens 和分钟级；1,200 个新题上 ID 1.3–4.1%、OD 7.1–12%，rOLM 10^-11–10^-6；5% 数据/5% 噪声反演 rOLM 1.2–1.7%，OLM-EnKF 中位 2.1–7.0% 且 RMSE/σ=0.33–0.76；圆柱尾流 6.25% PIV 下 rOLM 9.6%（噪声 8.2%），活体小鼠 CSF 30.5% 用 4 min vs Boster et al. 38.6 h。",
+        "baselines": [
+          "GPT-6.2 Astra",
+          "Claude Fable 5.2",
+          "Amazon Ergo",
+          "NVIDIA Nemotron 3 Ultra",
+          "Kimi K3.1 Pro",
+          "DAPPER fixed-family EnKF",
+          "DAPPER pseudo-oracle EnKF",
+          "Boster et al. PINN/AIV",
+          "DeepONet/FNO 等单方程 neural operator"
+        ],
+        "limitations": "作者承认谱表示难处理 shocks/湍流且计算系数成本高，模型只覆盖训练过的 30 个 family（LLM 可解 family 外问题），未测场只能在该场由方程耦合唯一决定时恢复；真实小鼠 CSF 上 classical refinement 反而把误差从 30.5% 升到 37.2%，说明实验数据与方程不匹配时精修会放大误差。",
+        "code_release": "未开源；论文声明 code will be released upon publication（无 github URL）",
+        "relevance_detail": "非具身论文，但属于 JEPA world model 的强机制参考，且与 V3/LWv2 的 latent future prediction 直接对得上：式(18) 给出 online context A / target context B、moving-average target encoders、latent 距离 + O_A 对齐 + L_gen 多步跳转一致性 + VICReg/geometry 防坍缩的完整组合，正好可用于 predictor/target 设计与 representation collapse 诊断。更可迁移的是 O_t 作为“operator/action”冻结条件进入 F、P、D，predictor 写成 P(z,τ;O_t)，对应 VLA 中动作/指令条件化 latent world model 的接口；随机 point-ViT encoder + 多采样估计不确定性的做法，也可用于动作头或未来 latent 的不确定性。predictor-corrector/Bayesian prior-posterior 观点（latent prior + 经典 solver posterior）提示在具身 world model 中把学习先验与可验证约束/物理校正器结合，但 PDE solver 本身不宜直接搬。图2 的 latent 自组织（无标签按方程性质聚类）可作为评估 learned latent 是否编码任务结构的案例。",
+        "followup": "若深读，先看 Methods 式(18) 与 Appendix B.3.2（JEPA loss/防坍缩）、Appendix D（stochastic point-ViT encoder + energy score）、Appendix E（OLM-EnKF）；图2 的 latent 自组织与图8 的实验重建。"
+      }
+    },
+    {
+      "rank": 21,
+      "key": "arxiv:2612.20605",
+      "title": "PolicyKF: Learning to Control a Kalman Filter",
+      "title_zh": "PolicyKF:学习控制一个 Kalman 滤波器",
+      "score": 7,
+      "bucket": "adjacent",
+      "domain_fit": 6,
+      "transfer_value": 8,
+      "novelty": 7,
+      "authors": [
+        "Taihong Yang",
+        "Junmiao Hu",
+        "Long Zhuang",
+        "Shede Liu",
+        "Bonan Jin",
+        "Liang Zhang",
+        "Yao Li",
+        "Tao Zhang",
+        "Yiqing Yao"
+      ],
+      "source": "arxiv",
+      "arxiv_id": "2612.20605",
+      "url": "http://arxiv.org/abs/2612.20605v1",
+      "published": "2026-12-13",
+      "tldr": "用一个小型循环策略以无量纲新息统计为观测、以对解析 Kalman 滤波器的有界修正为动作,通过仅用参考状态的反向传播训练,在多个鲁棒滤波基准上以单一参数集超越逐族最优基线。",
+      "why": "它把“学习策略调节解析估计器”的滤波-控制对偶思路做成可解释框架,可直接迁移到机器人状态估计与带噪传感器融合中,替代在线噪声族推断。",
+      "hits": [
+        "M:locomotion",
+        "C:reinforcement learning"
+      ],
+      "deep": {
+        "problem": "模型驱动的鲁棒 Kalman filter 通常先假设噪声族并在线上推断噪声参数，噪声族不匹配时需重新选模型或调参；现有学习型滤波又常直接学习增益或噪声协方差，带来计算成本、跨场景泛化和可解释性问题。论文要解决的是：能否用一个统一的小型策略，仅凭 innovation 证据去“控制”一个解析 KF，从而无需噪声族模型、在线推断或逐场景调参。",
+        "method": "将鲁棒滤波重写为滤波-控制回路：analytic KF 是 plant，23 维无量纲 innovation 统计量（whitened innovation、NIS、协方差比、上一动作、速度补偿差分、双时间尺度 EMA 证据等）是 sensors；两层 GRU（宽度 16/32/64）加 bounded heads 输出五组动作 λ、α、Δb、s_Q/s_R、γ，分别调制测量通道权重、先验协方差膨胀、偏置增量、噪声尺度和报告协方差校准。训练用 truncated BPTT 穿过可微 KF，主损失为参考状态（训练期 privileged information）下的 Student-t NLL + MSE，辅以污染分类、clean-step 非恒等惩罚、尺度监督和高斯 NLL；训练先验由 15 个已发表鲁棒滤波器的噪声模型经 domain randomization 得到，并加入 3% estimate perturbation samples，无 RL。推理只需 nominal Q0/R0，无噪声族模型或在线迭代；另有 innovation 标准化超过 100 时膨胀测量方差的 guardrail。",
+        "key_contributions": [
+          "提出 PolicyKF，把 legged locomotion 的 policy 控制范式迁移到鲁棒滤波：innovation 统计作传感器、bounded actions 调制 analytic KF、KF 误差动力学作 plant，运行时不需要噪声族模型。",
+          "把三种机器人策略训练工具迁移到滤波：参考状态 privileged supervision、15 个噪声族的 domain randomization、estimate perturbation samples；无 RL、无探索。",
+          "用 out-of-family 噪声、长时运行和扰动恢复测试可解释性：单步测量权重比 Huber/Student-t 更接近 Bayes reference；歧义下的归因随训练分布变化；no-b 消融证明隐状态可解码但无 actuator 时 50 m bias-step 位置误差从 35.4–37.4 m 升到 50.3 m。",
+          "计算与泛化：一个参数集覆盖 15 个训练噪声族，在 14/15 上击败 54 个基线配置的逐族事后最优、在全部 15 上击败中位数；W16/W32/W64 每步 5,213/13,901/45,101 MAC，分别快于 20 个默认 VB 递推中的 14/4/0 个。"
+        ],
+        "sim_benchmarks": [
+          "不适用（非机器人仿真；使用四状态恒速目标跟踪的鲁棒滤波基准 B1–B8，以及 temporal structure / out-of-family / composite noise 合成评测集）"
+        ],
+        "real_robot": "不适用（未做真机实验；非机器人系统论文）",
+        "datasets": "不适用（非机器人数据；训练数据为 15 个噪声族合成的四状态跟踪轨迹：6400 batches、T=400；评测含 8 个公开基准场景及 sealed 合成集）",
+        "results_headline": "一个参数集在 15 个训练噪声族中 14 个击败 54 个基线配置的逐族事后最优、全部 15 个击败中位数；W32-L2/W64-L2 在 8 个基准中分别于 5/6 个击败逐场景最优、三尺寸全部 8/8 击败中位数，W32-L2 在全部 8 基准、20 个时序结构单元和 24 个 out-of-family 单元上击败 3 个 KalmanNet 变体及 WoLF。",
+        "baselines": [
+          "Nominal KF",
+          "Huber-KF",
+          "18 个 VB / statistical-similarity 鲁棒滤波（RSTKF、mixSTKF、SWRKF、SSMKF-S、AORSE 等）",
+          "NUV-OIKF",
+          "MCKF",
+          "KalmanNet",
+          "Adaptive KalmanNet",
+          "Recursive KalmanNet",
+          "WoLF",
+          "GPB2 / R-prior / R-gen（Bayes reference）"
+        ],
+        "limitations": "作者承认适用边界：在强相关噪声+range-dependent R、全 out-of-family 机制和强 multipath ghost 上专用 VB 滤波仍优；没有模型尺寸能超过 R-prior/R-gen，且单一位置传感器下 estimate perturbation 与 sensor bias 本质不可辨识，归因依赖训练分布。实验限于四状态线性恒速模型，未验证非线性/高维真实机器人系统。",
+        "code_release": "https://github.com/yangtaihong59/policykf（论文称期刊投稿后公开）",
+        "relevance_detail": "虽非机器人论文，但给出一个可迁移到具身状态估计/世界模型的机制：不要学习整个 gain 或 covariance，而让小型 recurrent policy 只输出 bounded corrections，去“控制”一个保持解析结构的 differentiable estimator，把 amortized inference 与 analytic inductive bias 分开；Table IV/V 显示小模型即可跨多噪声机制。对 V3/LWv2 更具体的启发在 Table VI 的 no-b 消融：隐状态中可解码出某量不等于输出会使用它，必须给对应 action head/actuator，否则行为不变（50 m bias-step 误差 35.4–37.4→50.3 m），这直接类比“action head 挂在哪里”的问题；Section V-C2 的 perturbation samples 还说明训练先验缺少某类事件时，模型会把不可观测方向上的残差归因到错误机制。",
+        "followup": "优先读 Section III-C 与 Eq. (5)（五类 actuator 如何进入 KF）、Table VI 结构消融，以及 Section V-C2 的扰动恢复/归因和 Section V-B4 的组合噪声边界。"
+      }
+    },
+    {
+      "rank": 22,
+      "key": "arxiv:2612.22782",
+      "title": "KKT-Inspired Learning for Balancing Safety and Progress in Driving Planners",
+      "title_zh": "受KKT启发的驾驶规划学习:平衡安全与进度",
+      "score": 6,
+      "bucket": "adjacent",
+      "domain_fit": 5,
+      "transfer_value": 7,
+      "novelty": 6,
+      "authors": [
+        "Lechen Hu",
+        "Zhengxian Chen",
+        "Maolin Wang",
+        "Zhirong Liang",
+        "Mingxuan Zhang",
+        "Jun Li"
+      ],
+      "source": "arxiv",
+      "arxiv_id": "2612.22782",
+      "url": "http://arxiv.org/abs/2612.22782v1",
+      "published": "2026-12-14",
+      "tldr": "提出非对称学习框架,用受约束优化一阶结构启发的显式物理安全惩罚配合近最优专家轨迹模仿,在NAVSIM上以轻量单视图规划头达到92.3 PDMS。",
+      "why": "它给出安全约束惩罚的梯度导向设计原则(边界敏感、远场衰减、有界激活),这种把硬约束显式注入模仿学习的方式可迁移到机器人操作与导航的安全-进度权衡中。",
+      "hits": [
+        "H:BEHAVIOR",
+        "M:imitation learning",
+        "C:planning"
+      ],
+      "deep": {
+        "problem": "端到端驾驶规划器几乎都靠 imitation learning 把安全约束与进度优化隐式混在专家轨迹里，导致同等模仿误差下安全风险差异很大、专家轨迹也未充分利用安全允许的进度；能否为物理性质不同的目标（安全约束 / 进度优化）设计不同的监督形式。",
+        "method": "受约束优化一阶 KKT 条件启发，提出非对称监督框架：安全侧构造连续物理惩罚（DAC 可行驶区域 signed distance、NC 基于分离轴的 OBB 间距、TTC 制动距离+短时投影冲突），并用 Softplus 惩罚 ϕ(z)=Aβ log(1+e^{z/β}) 实现三条梯度设计原则（边界敏感 a(0)=A/2、远场梯度衰减、有界激活 0<a(z)<A），配合温度 γ=0.1 的 soft 风险聚合；进度侧用离线打分候选轨迹做 near-optimal 专家筛选，在 S_x≥max(99, S_max−0.25) 的集合内取与初始预测 ∥τ−τ0∥1 最小的目标，总损失 L=L_IL+0.826E_DAC+0.60E_NC+0.0025E_TTC，无新增参数与推理开销。",
+        "key_contributions": [
+          "给出安全惩罚梯度的三条可设计准则（边界敏感、远场衰减、有界激活），并由此推导出 Softplus 形式的连续物理惩罚及参数标定公式 β=Δ/log((1−η)/η)",
+          "提出基于初始模仿差异的 near-optimal 专家选择（δ=0.25，S_min=99），并给出安全门控的进度误差上界，解释为何只学最高分专家不保证安全",
+          "受控实验证明显式安全监督与 near-optimal 专家监督之间存在正交互（安全增益从 1.31 升到 3.78，交互量 2.47，95% CI [1.76,3.24]），其中 98.75% 来自 zero-score 场景的挽救",
+          "在 NAVSIM 达到 92.3 PDMS，是所比较的单视角直接规划器中最高的，且不增加任何可训练参数（5.83M/310.12M）或推理计算"
+        ],
+        "sim_benchmarks": [
+          "NAVSIM (NavTest 12,146 scenes, PDMS protocol)"
+        ],
+        "real_robot": "未做真机实验；全部为 NAVSIM 开环非反应式数据集评测（NavTrain 100,928 场景训练 + 2,308 内部验证）",
+        "datasets": "NAVSIM NavTrain（100,928 场景）+ NavTest；监督目标一部分来自 DriveSTA 预打分的候选轨迹（Rao et al. 2026 的 reference-plus-one-candidate 协议）",
+        "results_headline": "NAVSIM NavTest 上 92.3 PDMS（92.2628），比同架构 MEA 的 90.4 高 1.8 点，Safety-Only 版为 91.4；EP 84.87→89.12、平均 route progress +1.47 m，但 NC/TTC 分别下降 0.71/1.74、zero-score 场景 254→347；在 LTF 上从 84.8 提升到 88.2（+3.4）。",
+        "baselines": [
+          "DiffusionDrive",
+          "WoTE",
+          "DiffusionDriveV2",
+          "SparseDriveV2",
+          "UniAD",
+          "TransFuser",
+          "LAW",
+          "Epona",
+          "DriveVLA-W0",
+          "Drive-JEPA",
+          "DriveLaW",
+          "MEA",
+          "Latent TransFuser (LTF)"
+        ],
+        "limitations": "仅在 NAVSIM 非反应式开环评测，无闭环/实车验证；安全收益以 NC 与 TTC 指标略有下降、zero-score 场景变多为代价，本质上是在安全–进度前沿上移动；强依赖预打分候选轨迹与一批手工标定的物理阈值（反应时间、制动减速度、各种 margin/scale）。",
+        "code_release": "已开源：https://github.com/lechenh/KKT-Driving",
+        "relevance_detail": "可迁移机制很具体：(1) 把“硬约束（安全）”和“目标优化（进度）”拆成不同监督形式——显式几何惩罚梯度 + 模仿学习，正是 VLA/机器人策略里 collision / workspace 约束惩罚缺失的那一块，Softplus 的三条梯度性质（边界敏感、远场衰减、有界激活）可直接搬到机械臂碰撞、夹爪穿桌、可行驶/可操作区域惩罚的设计上，避免安全惩罚在安全区内持续污染梯度；(2) δ 容差内的 near-optimal 目标选择（选与当前策略预测 L1 最小而非分数最高的目标，使初始模仿差异降低 20.16%，增益 +1.53 PDMS 对随机近优采样）对 VLA 的 action chunk 目标选择与示教数据筛选是可复用的工程做法，尤其适用于专家数据本身次优、需要保留协调行为而非单点最优的场景；(3) 梯度冲突统计（Section 4.4，56.82% 场景中安全梯度与模仿梯度余弦为负，q=1+c/r 判据）为多损失项权重设置提供了可操作的诊断指标。与 V3/LWv2 没有直接架构联系，不必强行关联。",
+        "followup": "重点看 Table 2（安全×专家类型 2×2 交互）、Table 3/4（惩罚梯度形状与专家选择策略对比）以及 Appendix C.2 的梯度冲突统计与 Appendix B.5 的进度误差上界推导。"
+      }
+    },
+    {
+      "rank": 23,
+      "key": "arxiv:2612.21970",
+      "title": "ArtRL: Adaptively Rewriting Tasks Online for Agentic RL",
+      "title_zh": "ArtRL:面向智能体RL的在线任务自适应改写",
+      "score": 6,
+      "bucket": "adjacent",
+      "domain_fit": 4,
+      "transfer_value": 7,
+      "novelty": 8,
+      "authors": [
+        "Yichuan Wang",
+        "Zhifei Li",
+        "Fangzhou Zhao",
+        "Jiacheng Zhu",
+        "Shuhua Yu",
+        "Tianyu Liu",
+        "Davide Italiano",
+        "Ravi Netravali",
+        "Tri Dao",
+        "Alex Dimakis",
+        "Ion Stoica",
+        "Matei Zaharia",
+        "Joseph E. Gonzalez"
+      ],
+      "source": "hf_papers",
+      "arxiv_id": "2612.21970",
+      "url": "https://arxiv.org/abs/2612.21970",
+      "published": "2026-12-15",
+      "tldr": "提出ArtRL范式,在任务无学习信号时由编码智能体读取rollout并在线改写指令、环境、参考解与验证器,配合两级任务记忆、盲验证与异步刷新,仅用1235个种子任务把Qwen3.5-9B在Terminal-Bench 2.1上从22.2%提升到40.2%。",
+      "why": "它把训练任务本身变成随策略能力自适应调整的活数据,这种在线课程与自动验证器生成机制可迁移到具身智能体的长时程任务自动出题与难度校准。",
+      "hits": [
+        "M:long-horizon",
+        "C:reinforcement learning",
+        "C:memory",
+        "S:hf_curated"
+      ],
+      "deep": {
+        "problem": "长程 agentic RL(如终端操作)在固定任务集上会因大量任务被全部解出或全部解不出而失去 advantage 信号(全 pass/全 fail 组梯度为零),任务集难度相对不断变强的 policy 固定不动,导致训练停滞。",
+        "method": "ArtRL 把训练任务 x=(E 环境, I 指令, V verifier, S 参考解)当作可在线改写的对象:每当一个任务出现全 pass 或全 fail 组时,发出 rewrite signal(方向 + 该组完整 rollout traces),由 coding agent(默认 Claude Opus 5.5)重写任务。四个设计:(1) trace-guided rewriting,失败组按 trace 中卡住的位置加 guidance/scaffolding,全过组则加入真实软件行为的新要求或相互依赖的步骤,使改写是实质难度变化而非表面琐事;(2) two-level task memory,lineage memory 记录该任务历史版本与前后结果,peer memory 采样当前 step 其他 mixed-group 任务,共同校准改幅;(3) decoupled verification,由独立的 verifier author 在看不到 S、rollout 与 memory 的情况下写 V,并要求 S 通过 V、空 workspace 失败 V,失败时两 agent 最多 2 轮互修否则丢弃;(4) asynchronous task refresh,worker 池通过 observe/serve 钩子与 TorchTitan+vLLM 的异步 RL 引擎解耦,用信号队列和带版本号的磁盘任务集热替换,不改模型与更新规则。",
+        "key_contributions": [
+          "提出 ArtRL 范式:训练任务不再是固定输入,而是根据 on-policy rollout 在线自适应难度,消除固定任务的难度上限。",
+          "三件套保证在线任务质量——trace-guided rewriting(实质性)、two-level task memory(难度命中)、decoupled verification(判分正确),外加异步刷新使改写对训练 wall-clock 开销为零。",
+          "只用 1,235 条 seed 任务、纯 RL(无 SFT),在 Qwen3.5 9B/35B-A3B/122B-A10B 三个规模上都超过 Fixed-task RL,且提升可迁移到 held-out 领域与 4 个未见 harness,reward hacking 更少。",
+          "给出任务演化的可解释分析:同一任务随 policy 变强被多次加难、同一 seed 在三个模型规模上演化出不同难度,说明任务确实贴着 policy 能力边界。"
+        ],
+        "sim_benchmarks": [
+          "不适用(非具身工作;评测使用 Terminal-Bench 2.1、SWE-bench Pro V2、AutomationBench、AIME 2024/2025、HLE、Impossible-LiveCodeBench,以及课题内自建的 InBand-Eval 与 InBand 指标)"
+        ],
+        "real_robot": "不适用(纯 LLM agentic RL,未涉及机器人)",
+        "datasets": "不适用(非具身数据)。训练数据为清洗后的 1,235 条 CalibForge seed terminal 任务,全程仅用这些 seed 在线改写;对照模型 Tmax-9B 训练于 15K 任务;评测集与 seed/改写任务做 13-gram 去重",
+        "results_headline": "Terminal-Bench 2.1 avg@5:Qwen3.5-9B 22.2%→40.2%(Fixed-task RL 31.0%,Tmax-9B 26.5%),35B-A3B 31.7%→46.1%(对比 39.6%),122B-A10B 42.9%→56.0%(对比 50.8%);held-out SWE-bench Pro V2 40.3%→57.2%、AutomationBench full pass 10.6%→21.7%、AIME 2025 达 93.9%;Impossible-LCB 上 hacking pass 6.5%→1.0% 且 no-hack pass 56.1%→74.0%。",
+        "baselines": [
+          "Fixed-task RL(同一 RL pipeline 但任务固定)",
+          "Offline difficulty filtering(丢弃初 policy 全解/全不解的 631/1,235 条 seed)",
+          "Tmax-9B(15K 任务训练的 9B 开源 agent)",
+          "同 seed 上强推理模型轨迹的 offline SFT",
+          "Synchronous rewrite(训练等待改写,AutoEnvScaling 式)",
+          "Masked task author(去掉 rollout traces 与 memory)"
+        ],
+        "limitations": "作者承认 122B-A10B 受算力限制只训 200 步;需调用外部强 coding agent API,自估约占总成本 5%;且「加难比减易难」,用较弱的 Qwen3.8-27B 作 task author 时成功加难的任务常已被 policy 直接解出(35.1% vs Opus 的 40.2%)。",
+        "code_release": "论文给出 ArtRL.ai 主页与 \"Code\" 链接,但正文未列出具体 GitHub URL(论文未明确说明仓库地址)",
+        "relevance_detail": "这篇不是具身工作,但它把「混合组才有梯度」这一 RL 痛点转成数据生成问题,这套机制可迁移到 VLA/具身 RL 的自动课程与自动评测:当某任务组全是成功或全失败时,用 agent 读 rollout trace 去同时改「指令/环境/参考解/verifier」,而不是只做样本重排或丢弃。最值得借的是 §4.3 decoupled verification——verifier 由不知参考解的第二个 agent 独立撰写,并用「参考解必须通过 + 空 workspace 必须失败」两个 acceptance check 加 2 轮互修,这正好对应具身侧自动生成 manipulation 任务时最难的「成功判据既不能放过正确解也不能只认可参考轨迹」问题(可参考 61.1% 人工标注任务因 verifier 过严而需修正的引证);§4.2 的 lineage+peer 两级 memory 则是难度自校准的显式设计,可用来给 sim 中自动生成任务的难度调度或世界模型 rollout 的 curriculum 提供参照。对 V3/LWv2 没有直接对应,但若要做 latent world model 强化训练时的「任务/评测自动扩增」,其异步刷新与版本化任务集的工程解耦值得看。",
+        "followup": "优先看 §4.2–4.3(两级 memory 与解耦 verifier 的 acceptance/repair 流程)、Figure 6c/6d 的任务生命周期案例,以及 Appendix F(离线 InBand-Eval 用于快速消融改写器质量的评测协议)。"
+      }
+    },
+    {
+      "rank": 24,
+      "key": "arxiv:2612.19921",
+      "title": "Predictive Sparse Autoencoders: A JEPA Objective for Mechanistic Interpretability of Time-Series Foundation Models",
+      "title_zh": "Predictive Sparse Autoencoders：面向时间序列基础模型机制可解释性的 JEPA 目标",
+      "score": 6,
+      "bucket": "adjacent",
+      "domain_fit": 5,
+      "transfer_value": 7,
+      "novelty": 6,
+      "authors": [
+        "Mohamed Zaouidi",
+        "Amel Bouzeghoub",
+        "Sophie Chabridon"
+      ],
+      "source": "arxiv",
+      "arxiv_id": "2612.19921",
+      "url": "http://arxiv.org/abs/2612.19921v1",
+      "published": "2026-12-12",
+      "tldr": "提出 JEPA-SAE，将稀疏编码器与潜在预测器联合训练，使稀疏字典中的特征具有时间可预测性，从而更线性可解码地揭示时间序列基础模型内部的趋势、季节与局部形态概念。",
+      "why": "它把 JEPA 式潜在预测目标用作表征正则来塑造稀疏字典，这一“预测性约束提升表征可解释与可解码性”的做法可直接迁移到 V3/LWv2 中检验预测器学到的潜在是否真正编码了可预测的时序结构。",
+      "hits": [
+        "M:JEPA",
+        "M:joint embedding predictive",
+        "C:mechanistic interpretability"
+      ],
+      "deep": {
+        "problem": "时间序列基础模型 (TSFM) 的内部表征如何被机制可解释地分解成人类可读特征，但现有 SAE 每次只重构单个位置的激活，丢掉了预测器本身依赖的时间演化结构（趋势/季节性等慢结构尤其在独立重构下被低估）。",
+        "method": "JEPA-SAE 以一个 Matryoshka + BatchTopK 稀疏字典为主干（m=6086, d=384, k=20, 三层前缀 (600, 5486, 6086)），把字典 encoder 当作 context encoder 输出稀疏码 z_t，另设一个 EMA 目标 encoder（τ=0.996，stop-gradient）对 a_{t+1} 产生同样经 BatchTopK 稀疏化的目标码 z̄_{t+1}，用一个单线性算子 P: R^m→R^m 预测 ẑ_{t+1}=ψ(P(z_t))，并用 L1 预测损失（对大误差不敏感、保留稀疏突发事件）。总损失为 L = L_recon（含 Matryoshka 前缀重构） + α·L_pred + L_aux（dead-latent 复苏），α=1；P 与目标 encoder 只在训练时存在，推理时退化为标准 SAE（BatchTopK 换成 per-position top-κ）。",
+        "key_contributions": [
+          "提出 JEPA-SAE：把 latent-dynamics 算子 P 与稀疏字典联合训练，使 latent 必须同时重构当前激活并帮助预测下一位置激活；推理时仍是普通 SAE，可直接复用现有可解释性工具链。",
+          "为 TSFM 激活建立词典评测协议：把 SAEBench 式评测推广到预测任务，覆盖重构保真 (MSE/FVE/CS)、行为保持 (Loss Recovered)、稀疏探测可解码性与定位消融 (TPP/SCR)。",
+          "实验表明预测目标不损失重构保真与下游预测行为，却显著提升概念可解码性（domain identity AUROC 0.89 vs 主干 0.77；slope 0.94 vs 0.91）与概念隔离度（SCR 是唯一在所有稀疏预算下为正的字典）。",
+          "通过方向性消融证明收益来自\"向前预测\"本身：horizon t+4 提升慢结构 (periodicity 0.76) 但牺牲保真 (FVE 0.76)，τ=0 在线目标与 past-target 对照 FVE 最高 (0.84) 却把 periodicity 塌到 0.50/0.56。"
+        ],
+        "sim_benchmarks": [
+          "不适用"
+        ],
+        "real_robot": "不适用",
+        "datasets": "非机器人数据；字典训练用 LOTSA，评测用 held-out LOTSA（in-distribution）与 ETTh1/ETTh2/ETTm1/ETTm2（OOD）；模型为冻结的 Moirai 2.0 (d=384) 与 Timer (d=1024)",
+        "results_headline": "在 Moirai 2.0 layer 3、k=20 的 OOD ETT 上，JEPA-SAE 达到 FVE 0.82 / Loss Recovered 0.93（重构-only Matryoshka 主干为 0.79 / 0.89），稀疏探测 k=5 时 domain identity AUROC 0.89 对 Top-k 0.84、主干 0.77、时序对比 SAE 0.72；TPP 在 L0=40 为 0.087 对主干 0.042，SCR 全程保持约 +0.18 而所有 baseline 在扫描中均转负。",
+        "baselines": [
+          "Top-k SAE",
+          "Matryoshka BatchTopK SAE（同架构去掉预测项，作为 reconstruction-only control）",
+          "Contrastive Temporal SAE (Bhalla et al. 2026)"
+        ],
+        "limitations": "评测仍基于代理指标（概念标签由输入序列自身计算），只证明概念更可解码、更易被定向消融，而非单个 latent 对人更易读；且只覆盖 decoder-only、patch-tokenized 的 TSFM（Moirai 2.0、Timer），未验证其他预测器架构。",
+        "code_release": "论文未提",
+        "relevance_detail": "这是 I-JEPA/V-JEPA 的 EMA-target + stop-gradient + 稀疏码空间预测配方的一个清晰试例：它证明预测损失会\"筛选\"哪些 latent 能在稀疏性选择后存活，并且消融直接回答了 predictor/target 设计问题——Table 2 显示预测方向比预测信号强弱更关键（past-target 对照 FVE 0.84 但 periodicity 0.56；horizon t+4 periodicity 0.76 但 FVE/behavior 掉到 0.76/0.84），而把 P 加在稀疏非线性之前、用 L1 残差保留突发事件、推理时丢弃 P，这些都是 V3/LWv2 在做 latent future prediction 的 predictor/target 与 collapse 问题时可直接对照的设计；论文对对比式对齐\"把 latent 转移偏向 identity（只表达 persistence）\"的论证，也是一种具体的 collapse 形态。",
+        "followup": "重点看 Table 2 的方向性/horizon/EMA 消融与 Eq.(6)–(9) 的预测目标定义，再读附录里 Timer 与 layer/稀疏度扫描的泛化结果和单步训练 Algorithm。"
+      }
+    },
+    {
+      "rank": 25,
+      "key": "arxiv:2612.20721",
+      "title": "BiSeek: Repurposing Generative Video--Language Models for Fine-Grained Perception",
+      "title_zh": "BiSeek：将生成式视频-语言模型改造用于细粒度感知",
+      "score": 6,
+      "bucket": "adjacent",
+      "domain_fit": 6,
+      "transfer_value": 7,
+      "novelty": 6,
+      "authors": [
+        "Deshui Miao",
+        "Wenzhao Gao",
+        "Xingsen Huang",
+        "Xin Li",
+        "Haijun Zhang",
+        "Ming-Hsuan Yang"
+      ],
+      "source": "hf_papers",
+      "arxiv_id": "2612.20721",
+      "url": "https://arxiv.org/abs/2612.20721",
+      "published": "2026-12-15",
+      "tldr": "通过双向上下文建模与结构保持读出（时间单元边界、时间寻址空间 patch、query-边界条件掩码预测），让生成式视频-语言模型的原生视频位置吸收指令信息，实现时间定位、时空框与掩码的细粒度视频感知。",
+      "why": "它证明生成式视频-语言骨干的因果注意力会阻断指令对视觉 token 的条件化，而双向化加结构化读出即可复用同一编码完成多粒度时空输出，这对 VLA 中视频骨干的指令条件化与时空定位读出设计有直接借鉴。",
+      "hits": [
+        "M:video-language model",
+        "S:hf_curated"
+      ],
+      "deep": {
+        "problem": "细粒度视频感知(时序定位、时空 box tube、referring 视频分割)需要把语言指令绑定到具体时间与空间位置,但生成式 video-language 模型在 video-first 输入顺序下因果注意力使原生视频 token 无法吸收后续指令,只能让预测绕道生成式 response 状态,而 response 状态索引的是生成内容而非原生的时间/patches。",
+        "method": "以 Qwen3-VL 为 backbone(2B/4B),把采样帧组织为 temporal unit 序列 [τ_t, s_t, V_t, e_t, ..., Q],去掉因果 mask 做双向 self-attention,使每个 unit 的 boundary 状态与 patch 状态都能看到完整 query;再用 structure-preserving readout 直接从原生位置出预测:起始/结束 boundary 状态各接两条可训练的语言头行做排序约束解码(式 5-6);box 由查询状态 + 时间编码经 2 层 cross-attention 读取最近及相邻 unit 的 patch memory(r=1)输出;mask 由 [h_q; h_s; h_e] 经两层 MLP 投影成 3×256 condition,配合 SAM 3 的 grounding encoder 与 set decoder 输出 mask set。整段视频-query 只编码一次,不需要中间生成响应;训练用 LoRA(r=64) 交替更新 VTG/STVG/RVOS/图像分割(30/30/30/10)。",
+        "key_contributions": [
+          "指出并解决 video-first 因果注意力使原生视频位置看不到指令的问题,用双向 video-query 编码把指代语义注入原生时间边界与空间 patch 状态",
+          "三种结构保持的 readout:unit boundary 做区间、time-addressed patch + 相对时间编码做 box tube、query-boundary 三行 condition 做 mask-set,共享一次 backbone 编码且同一时间读出可并行",
+          "统一 2B/4B 模型覆盖 VTG/STVG/RVOS 三任务,Charades-TimeLens 60.5 mIoU、ReVOS 72.1 J&F、GroundMoRe 61.9 J&F",
+          "系统消融量化双向编码 vs query-conditioned 打分的各自贡献(causal→bidirectional、query 打分、memory radius、初始化与 loss、解码方式)"
+        ],
+        "sim_benchmarks": [
+          "不适用(非机器人;视频理解 benchmark:Charades/ActivityNet/QVHighlights-TimeLens、VidSTG test、HC-STVG v1 test / v2 val、MeViS valid、ReVOS、GroundMoRe test、ReasonVOS)"
+        ],
+        "real_robot": "不适用",
+        "datasets": "论文未逐一列出训练集;训练为 RVOS / 图像分割 / VTG / STVG 的 30/10/30/30 任务混合,语言 backbone 初始化自 Qwen3-VL-Instruct,分割分支初始化自 SAM 3 locator",
+        "results_headline": "BiSeek-4B 在 Charades-TimeLens 达 60.5 mIoU(TimeLens-7B 48.8,+11.7)、R@0.7 40.7 比 TimeLens-7B 高 12.3;VidSTG declarative/interrogative vIoU 36.7/31.3(STVG-o1-7B 33.5/27.9);HC-STVG v1 72.2/53.4 比 STVG-o1-7B 高 11.9/9.3;ReVOS Overall 72.1 J&F(SetCon-8B 69.5)、GroundMoRe 61.9 vs VideoSEG-O3-4B 32.0、MeViS 65.3(+2.4)。",
+        "baselines": [
+          "Qwen3-VL-2B/4B/8B",
+          "TimeLens-7B",
+          "InternVideo3-8B",
+          "Video-o3-7B",
+          "Time-R1-7B",
+          "STVG-o1-7B",
+          "STVG-R1-7B",
+          "DEViL-7B",
+          "VideoGrounding-DINO",
+          "TA-STVG",
+          "TubeDETR",
+          "SetCon-8B",
+          "VIRST-7B",
+          "VideoSEG-O3-2B/4B",
+          "UniPixel-7B",
+          "VRS-HQ-7B",
+          "Veason-R1-3B/7B",
+          "VideoLISA-3.8B"
+        ],
+        "limitations": "作者未写专门 limitation 段;可读出:任务设定是离线感知(假设采样视频与完整指令在预测时已就绪),STVG 只处理单个目标 box tube,GroundMoRe 上 61.9 vs 32.0 的巨大差距部分源于评测协议不同(6 FPS、区间外置空 mask,且仅抽 20 帧打分),跨方法横向比较不完全公平。",
+        "code_release": "论文未明确说明开源代码,仅给出 project page https://yahooo-m.github.io/BiSeek/",
+        "relevance_detail": "核心机制可直译为具身侧的设计原则:不要用自回归生成出的 response token 当预测接口,而要让视频 token 在双向注意力下先被指令 contextualize,再从带原生时间/空间索引的隐藏状态直接出预测——这正是 V3/LWv2 里“action head 该挂在原生 latent 位置还是生成 token 上”“指令如何注入 predictor”的问题。Table 4 给出同条件下 causal→bidirectional 在五个 benchmark 上提升 7.9–18.7 点;Table 5b 更细:仅加 query-conditioned 打分头 (w_s + W_s h_q) 就能让 causal encoder 拿到 9.1/13.7 mtIoU,再叠双向只多 3.5–5.0 点,说明“指令注入 readout”与“指令注入 encoder”是互补而非替代关系——对 action head 挂载点与条件方式的选择很直接。Table 6 还给出 spatial memory radius r=1 vs r=0(vIoU +5.3/+3.5)、去掉 relative-time 编码(-2.4/-3.1)、去掉 query 项(-5.2/-6.8)的代价,可作为 latent 预测器里局部邻域记忆与时间相对编码的工程量级参考。",
+        "followup": "深读 §4.5 的 Table 4/5b/6:重点看 query-conditioned scoring 与 bidirectional encoding 的正交拆分、r=1 memory 与 relative-time encoding 的消融,以及 Table 7b 处“固定 condition 只换 encoder”的对照。"
+      }
+    },
+    {
+      "rank": 26,
+      "key": "arxiv:2612.18609",
+      "title": "Decoding JEPAs in Ultrasound Imaging",
+      "title_zh": "解码超声成像中的 JEPA",
+      "score": 6,
+      "bucket": "adjacent",
+      "domain_fit": 5,
+      "transfer_value": 7,
+      "novelty": 6,
+      "authors": [
+        "Marina Crespo-Aguirre",
+        "Simon Böhi",
+        "Paul Fischer",
+        "Julia E. Vogt",
+        "Thomas M. Sutter",
+        "Ece Ozkan"
+      ],
+      "source": "arxiv",
+      "arxiv_id": "2612.18609",
+      "url": "http://arxiv.org/abs/2612.18609v1",
+      "published": "2026-12-11",
+      "tldr": "提出 DecJEPA,在 JEPA 潜空间预测之外加入像素级重建解码分支,并用频谱掩码增强,使编码器同时保留细粒度空间细节与对采集伪影的鲁棒性。",
+      "why": "直接针对 JEPA 忽略低层空间细节这一已知缺陷给出潜空间预测加像素重建的混合目标设计,对 V3/LWv2 中预测目标与表征细节保留的权衡有具体参考价值。",
+      "hits": [
+        "M:JEPA",
+        "M:joint embedding predictive"
+      ],
+      "deep": {
+        "problem": "超声影像的细粒度诊断特征会被斑点噪声与采集伪影(深度衰减、声影、模糊)破坏:MAE 纯像素重建会学冗余的低层噪声敏感特征,而 JEPA 纯 latent 预测又丢失关键的低层空间细节,论文要问能否同时利用两类自监督目标的优势。",
+        "method": "提出 DecJEPA:I-JEPA 式框架(student encoder Eθ、predictor Pϕ、EMA teacher E¯θ),在 cosine 相似度 latent 预测损失之外,为 context 表示 z_ctx 加一个两层 Transformer 的像素 decoder Dψ,做对未损坏原图的全像素 MSE 重建,总损失 L = L_jepa + λL_rec。另有 spectral-masking 数据增强:以概率 p=0.5 在傅里叶域对 context view 施加随机 low-pass(cutoff r~U[0.15,0.4])或 band-pass(USFM 式同心环带阻)掩码,让 encoder 从被频域破坏的 context 回归干净目标块的表示。下游用冻结 encoder + 单层 cross-attention attentive probe 做五折交叉验证分类。",
+        "key_contributions": [
+          "首次在超声领域把 JEPA latent 预测目标与像素级重建目标结合(无需外部预训练 teacher,也不需要超大规模语料,仅 35.7 万张图)。",
+          "把频域/谱域掩码从 masked-modelling 目标改作 JEPA 的 context-view 数据增强,训练模型从被谱破坏的输入对齐干净目标表示。",
+          "在 6 个外部超声分类数据集 + 4 类仿真采集伪影(3 档强度)上系统评估,并给出 latent loss(L1 vs cosine)、pixel decoder、谱掩码三者的逐步消融。"
+        ],
+        "sim_benchmarks": [
+          "不适用(医学超声图像分类,无机器人仿真;使用 4 类仿真超声伪影:depth attenuation / acoustic shadowing / speckle / blur)"
+        ],
+        "real_robot": "不适用",
+        "datasets": "预训练:RadImageNet 中筛出约 357,440 张超声图(Abdominal 252,059 / Pelvic 18,023 / Thyroid 87,358,15 类)。下游 6 个外部集:AUL(734)、BUSBRA(1,875)、BUSI(780)、UF1990(1,990)、TN5K(5,000)、MMOTU(1,202)。",
+        "results_headline": "干净测试集 DecJEPA(ViT-S)加权平均 AUROC 89.8,与参数量约 4 倍的 D-MAE(ViT-B) 89.8 持平,优于 MAE* 89.4 / USFM 88.3 / TinyUSFM 85.4 / vanilla JEPA* 86.6;高严重度伪影下总体 83.6,AUL 深度衰减 84.8(比最强 baseline 高 4.2)、blur 79.0(高 3.8),JEPA* 仅 76.4。",
+        "baselines": [
+          "TinyUSFM (ViT-T)",
+          "USFM (ViT-B)",
+          "D-MAE (ViT-B)",
+          "MAE* (ViT-S, 从头训练)",
+          "JEPA* / JEPA-L1 (ViT-S, 从头训练)",
+          "JEPA-Cosine Sim."
+        ],
+        "limitations": "作者承认:只验证了 ViT-T/ViT-S 小模型,未考察更大规模的可扩展性;下游只做分类,未做需要空间精度的分割/病灶描绘;鲁棒性评估全部基于仿真伪影而非真实采集伪影。",
+        "code_release": "论文称录用后开源:https://github.com/mcrespo-a/DecJEPA.git(当前尚未放出,含 code 与 checkpoints)",
+        "relevance_detail": "非具身工作,但机制直接对口 V3/LWv2 的 JEPA 式 latent 未来预测设计:第一,它给出『纯 latent 预测会牺牲细粒度空间信息』的量化证据,并证明在 latent 目标外并联一个轻量 pixel decoder(+λL_rec)能补回细节——高严重度 blur 上 +6.0 AUROC(Table 3、Table S.8 的 +Decoder 行),这正对应『是否/pixel 分支怎么接到 V3 的 action head 与 predictor』这一工程问题;第二,它把谱域掩码用作 context view 增强、让被破坏 context 对齐干净 target 的 stop-gradient 表示(Table 3: 仅加 SM 一项就把 high-severity blur 从 66.8 提到 74.0,+7.2),这种『corrupt context → clean target』的非对称目标设计,比常规 patch masking 更贴合真实机器人观测噪声/模糊下的预测训练;第三,cosine 相似度 vs L1 的消融(+1.6 overall)与 collapse 相关的表示稳定性讨论对 predictor/target 设计有直接参考价值。",
+        "followup": "重点看 Table 3 与 Table S.8/S.9 的逐步消融(latent loss 形式、+Decoder、+Freq. Corruption 的交互),以及 Appendix A Table S.1 的 context/target block 尺度与谱掩码超参。"
+      }
+    },
+    {
+      "rank": 27,
+      "key": "arxiv:2612.21487",
+      "title": "Thanks for Failing: Better Test-Time Search from Wrong Attempts",
+      "title_zh": "感谢失败：从错误尝试中获得更好的测试时搜索",
+      "score": 6,
+      "bucket": "adjacent",
+      "domain_fit": 4,
+      "transfer_value": 8,
+      "novelty": 7,
+      "authors": [
+        "Zirui Wang",
+        "Shishir G. Patil",
+        "Han Zhang",
+        "Wen Ye",
+        "Shixing Yu",
+        "Yichuan Wang",
+        "Qiuyang Mang",
+        "Tianyi Jin",
+        "Junwei Yu",
+        "Jiaxin Ge",
+        "Qi Qi",
+        "Vishrav Chaudhary",
+        "Trevor Darrell",
+        "Joseph E. Gonzalez",
+        "Ankit Ramchandani"
+      ],
+      "source": "hf_papers",
+      "arxiv_id": "2612.21487",
+      "url": "https://arxiv.org/abs/2612.21487",
+      "published": "2026-12-15",
+      "tldr": "论文系统比较独立采样与顺序修正两种测试时搜索原语，并提出免训练的对比解码方法 FLEx，通过外推独立与顺序 logit 之差来结合二者优势。",
+      "why": "FLEx 的“失败轨迹 logit 外推”机制可直接迁移到 VLA 的候选动作/轨迹重采样与拒绝采样后训练，用失败尝试提升多样性而不被错误推理锁死。",
+      "hits": [
+        "C:reinforcement learning",
+        "S:hf_curated"
+      ],
+      "deep": {
+        "problem": "在 test-time scaling 中，独立采样 pass@k 探索多样但无法利用先前失败，顺序修订 rev@k 能利用失败却被失败推理模式困住、答案多样性低。论文要回答:如何让模型从失败中学习而不被失败困住。",
+        "method": "提出 Failure Logit Extrapolation (FLEx)，一种 training-free 的对比解码算法。它并行维护两份上下文：clean context Hc（仅含题目）和 failure-conditioned context Hf（累积所有失败尝试及其 verifier 反馈），在同一套权重上分别取得 logits zc 与 zf，按 z_flex = (1+λ)·zc − λ·zf 外推，并用相对 zc top logit 的 plausibility mask α 过滤，再采样；成功则终止，失败则将本次轨迹与反馈追加进 Hf。对比信号来自模型自己在当前样本上的失败历史（在线生成），而非不同模型、不同层或预先指定的负 prompt；作者还给出一个方向反转的推广版本（从 zf 出发远离 zc），用于执行反馈信息量强的 coding 场景。",
+        "key_contributions": [
+          "系统比较四种融合独立/顺序采样预测的方式（interpolation、固定负 prompt 的对比解码、在线失败的对比解码、外推），说明“外推”而非“插值/相减”才是关键。",
+          "在 6 个基准（AIME25/26、HMMT26、IMO-AnswerBench、IFBench、LiveCodeBench v6）、8 个 4B–235B 模型上，FLEx 平均 solve@8 从 42.81% 提到 46.15%（+3.34pp vs 独立采样，+11.5pp vs 顺序修订），且对每个模型相对独立采样的 95% CI 均排除 0。",
+          "在 4 个数学基准上答案多样性（unique answer 比例）比独立采样高 5.9pp，在三种方法全部失败的题目上优势扩大到 7.3pp；并随保留失败数 n（Figure 4）与尝试预算 k 到 256（Figure 5）单调受益。",
+          "证明 FLEx 直接利好 post-training：用 FLEx 轨迹做 rejection sampling 后 SFT，同 token 预算下 OOD pass@8 比用独立采样轨迹训练高约 8.7pp，而独立采样轨迹带来的 pass@8 提升不显著。"
+        ],
+        "sim_benchmarks": [
+          "不适用"
+        ],
+        "real_robot": "不适用",
+        "datasets": "不适用（post-training 语料: 从 OpenR1-Math-220k 抽取 20,000 道数学题，用 Qwen3-4B 采 8 条轨迹做 rejection sampling）",
+        "results_headline": "8 个模型 6 个基准平均 solve@8 由 42.81% 升至 46.15%（+3.34pp over pass@8，+11.5pp over rev@8）；数学上答案多样性 +5.9pp（全失败题 +7.3pp）；k=125 处对 pass@k 最大领先 9.4pp；rejection sampling 后 OOD pass@8 比用独立采样轨迹训练高 8.7pp。",
+        "baselines": [
+          "Independent Sampling (pass@k)",
+          "Sequential Revision (rev@k)",
+          "Logit Interpolation (interpolation 基线)",
+          "Contrastive Decoding with fixed negative prompt (subtraction)",
+          "Contrastive Decoding with online failures (subtraction)",
+          "Base model (post-training 对照，Table 2)"
+        ],
+        "limitations": "作者承认尚未验证 FLEx 用于 RL rollout 生成，也未在 frontier 闭源模型与其他模型族上评测；方法依赖可靠的自动 verifier，且 λ 的方向需要按反馈信息量手动切换（数学 vs coding 方向相反），math 反馈只有正误、信息极弱时增益仍成立但更依赖失败轨迹本身的对比。",
+        "code_release": "已开源: https://github.com/facebookresearch/flex (项目页 https://zwcolin.github.io/flex)",
+        "relevance_detail": "虽然不是具身工作，但机制可以直接迁移到具身策略的重试式推理和 rollout 筛选：用在线生成的失败尝试作为实例级负条件进行 token/logit 外推（z_flex=(1+λ)zc−λzf）。在 VLA/世界模型中，这相当于“干净观测 + 干净任务条件”与“干净条件 + 失败轨迹/失败动作块条件”两个分支的对比，从而避开已失败的动作或推理模式。论文 Figure 4 显示的“保留的失败越多，信号越有用”（n=0 退化到 pass@8，n=∞ 的累积设置最高）和 Table 2 的 rejection-sampling 证据（FLEx 轨迹在相同 token 预算下使 OOD pass@8 提升 8.7pp）都可直接搬到具身的数据筛选和重试策略中。对 V3/LWv2 这类 in-VLA latent 预测系统，一个具体可测的迁移是：不仅对 token logits 做外推，还对 predictor 在“含失败动作块上下文”与“干净上下文”下的 latent 预测做外推，避免预测器被失败模式带偏；但这是作者的 extrapolation 思想，论文本身没有做机器人实验，此路径属于类比迁移。",
+        "followup": "重点看 Section 2.2 的 λ/α 超参与 Algorithm 1、Section A.5 的方向性推广（反向 FLEx 及 coding 中失效的原因）、Figure 4/5 的 failure 与 attempt 扩展性，以及 Table 2 的 rejection sampling 对照。"
+      }
+    },
+    {
+      "rank": 28,
+      "key": "arxiv:2612.20551",
+      "title": "SENS: Self-Evolving LLM via OPD for Needs-Driven Synthesis",
+      "title_zh": "SENS:基于需求驱动合成的自进化 LLM",
+      "score": 6,
+      "bucket": "adjacent",
+      "domain_fit": 4,
+      "transfer_value": 7,
+      "novelty": 7,
+      "authors": [
+        "Yanfei Zhang",
+        "Xu Lin",
+        "Gengsheng Li",
+        "Guanting Dong",
+        "Size Wu",
+        "Chengpeng Li",
+        "Xiaohui Wu",
+        "Shuwei Sun",
+        "Jiayi Zhang"
+      ],
+      "source": "hf_papers",
+      "arxiv_id": "2612.20551",
+      "url": "https://arxiv.org/abs/2612.20551",
+      "published": "2026-12-15",
+      "tldr": "用后 RL 副本的 token 级 KL 散度暴露能力缺口,合成针对性题目并通过 on-policy 蒸馏与 GRPO 迭代自进化,无需外部题库。",
+      "why": "其“用教师-学生条件散度定位缺口并合成训练数据”的自进化闭环,可迁移到VLA/世界模型的数据自采集与课程设计,针对当前策略的失败模式生成训练样本。",
+      "hits": [
+        "C:reinforcement learning",
+        "S:hf_curated"
+      ],
+      "deep": {
+        "problem": "LLM 的持续自进化依赖“下一轮该学什么”的数据信号：静态题库会饱和、按表观复杂度加难会把繁琐误当成价值、无外部语料的自生成又易累积噪声。论文要在完全没有外部题库的前提下，用模型自身的策略差持续合成所需训练题。",
+        "method": "SENS 每一轮先把 post-RL 教师 Tk 克隆成合成器（synthesizer）Gk，用 A2D 式的 support-aware token 级 KL 分歧作为奖励，在固定有限整数文法+确定性解释器内生成题目：按 Eq.(1)(2)(3) 计算 δt=KL(p̄T‖p̄S)、ωt（学生支撑内教师质量）与 A(q;S,T)。随后在池 A 上做 on-policy distillation（OPD），由教师给 top-K token 反馈更新学生 Sk+1；再用训练后学生与固定教师的分布差加上准确率优势 w(q)=A(q;Sk+1,Tk)·[p̂Tk−p̂Sk+1]+ 从全新互斥池 B 里重选 RL 题，做 GRPO 得到 Tk+1，进入下一轮（Tk+1 即下轮合成器起点）。",
+        "key_contributions": [
+          "提出可重复的 RL-copy + OPD + KL 驱动合成的自进化闭环 SENS：一次冷启动之后完全脱离外部题库，每轮固定为“合成→OPD→结果优势重选→GRPO”四步。",
+          "在 Qwen3-4B 上九轮纯自生成带来六基准数学平均 +24.28 pp（43.77%→68.05%），占总增益的 89.7%，并零样本迁移到几何/连续数学与竞赛编程。",
+          "给出跨 20 个 checkpoint 的统计流形机制分析：同架构教师让小预算 OPD 可靠吸收（top-16 overlap 0.9811–0.9892，reverse KL 降到 3.4e-4–9.6e-4），而每轮 GRPO 相对旧 e-geodesic 的残余占 80.1%–100%，对冷启动方向的正交残余达 45.2%(S1 prefix)/53.1%(T10 prefix)，说明在开新方向而非重复外推。",
+          "指出“平均 token KL 盲区”：Round-9 里随机池 B 子集与重选出的 QRL₉ 在 token 平均指标上完全相同（overlap 0.9879 vs 0.9877，RKL 0.00040 vs 0.00040，1.00×），但教师在重选 256 题上准确率领先 +23.63 pp（84.62% vs 60.99%），稀疏分支 token 决定 4000+ token 长链的正确性。"
+        ],
+        "sim_benchmarks": [
+          "不适用（非机器人论文）"
+        ],
+        "real_robot": "不适用",
+        "datasets": "不适用（非机器人数据）。冷启动用 1,024 条 DAPO 数学题做 64 步 GRPO；之后 9 轮共验证 36,864 个自合成候选（每轮 2,048 个池 A/池 B，最终选 2,304 道 OPD 题与 2,304 道 RL 题）。评测：AIME24/25/26、AMC23、BRUMO25、MATH500（数学）与 LiveCodeBench、MBPP+、APPS、CodeContests（零样本编码）。",
+        "results_headline": "六数学基准平均从 S1 的 40.99% 经冷启动 T1 的 43.77% 升至 T10 的 68.05%（自进化 +24.28 pp，总增益 +27.06 pp）；AIME24 28.96%→60.42%、AIME25 23.96%→54.17%、AMC23 71.25%→94.06%；零样本编码平均 28.90%→31.22%（+2.32 pp，CodeContests +4.24 pp）。",
+        "baselines": [
+          "S1：Qwen3-4B 基座（non-thinking）",
+          "T1：1,024 题冷启动 RL 后的教师",
+          "DAPO / GRPO（RL 侧）",
+          "OPD / GKD、A2D（分歧奖励合成）、DF-OPD",
+          ":绝对不含同等 SENS 系统的显式对照基线，主要参照为 [16] 的统计流形 OPD 参考值"
+        ],
+        "limitations": "只跑了一个底座 Qwen3-4B、单 seed，没有更大规模、跨模型家族和 matched-budget 的逐组件消融（作者把组件隔离列为 future work，附录 Table 14 仅有诊断性证据）；可验证性依赖有限整数解释器，扩展到开放证明、软件工程或科学推理需要低噪声可扩展 verifier 与语义级去重；所谓 data-free 仍建立在底座预训练先验之上。",
+        "code_release": "论文未提",
+        "relevance_detail": "这是纯 LLM 数学自进化论文，但它提供两件对具身训练很具体的东西：第一，把“post-RL 教师与当前 student 在同一前缀上的 token 级 support-aware KL”本身当作需求/难度信号来合成和筛选数据，也就是用策略分歧而非表面复杂度做课程设计——这个分歧度量可以直接移植到自生成机器人数据（成功轨迹复制、失败模态挖掘）的优先级排序上；第二，Section 5.2 的“平均 KL 盲区”诊断很有警示性：token 平均后的 KL/overlap 完全无法区分随机子集与真正有效的 RL 子集（0.00040 vs 0.00040），必须叠加可验证结果优势 [p̂T−p̂S]+ 才挑出 +23.63 pp 的残余缺口；如果 V3/LWv2 的 latent world prediction 用均值式预测误差或滑动平均 KL 来判断哪里还学不好，同样会掩盖少数决定性 token/时间步的误差，这一点值得对 JEPA 式 predictor 的 loss 聚合方式做一次对照实验。此外，Section 5.2 的 e-geodesic 投影（OPD 沿旧方向 53%–94%，RL 残余 80%–100%、对冷启动方向正交残余 45%–53%）提供了一套可直接测量的“多轮自进化是否真的开辟新方向还是原地外推”的判据，可用于多轮继续训练 VLA/world model 时的诊断。注意它依赖确定性可验证奖励，机器人侧需要自行构造等价的可验证信号。",
+        "followup": "重点看 Section 5.2 + Table 4b 与 Appendix Table 10（mean-KL 盲区与结果优势重选的证据），以及 Section 5.4 / Table 13 的跨结构迁移细分。"
+      }
+    },
+    {
+      "rank": 29,
+      "key": "arxiv:2612.18451",
+      "title": "Config2Weights: Generating LLM Initializations from Architecture Configurations",
+      "title_zh": "Config2Weights:从架构配置生成LLM初始化权重",
+      "score": 6,
+      "bucket": "adjacent",
+      "domain_fit": 4,
+      "transfer_value": 7,
+      "novelty": 8,
+      "authors": [
+        "Bedionita Soro",
+        "Aoxuan Silvia Zhang",
+        "Bruno Andreis",
+        "Boris Knyazev",
+        "Song Chong",
+        "Sung Ju Hwang"
+      ],
+      "source": "arxiv",
+      "arxiv_id": "2612.18451",
+      "url": "http://arxiv.org/abs/2612.18451v1",
+      "published": "2026-12-11",
+      "tldr": "提出Config2Weights,学习从预训练LLM权重集合中按架构配置(及任务嵌入)生成新架构的初始化权重,含直接映射与条件潜空间流两种变体,并能为未见过的机器人策略架构生成可用策略。",
+      "why": "其按架构配置条件生成权重的能力,为跨具身/跨架构策略迁移与机器人策略的零样本初始化提供了新路径,可减少新VLA或策略头的从头训练成本。",
+      "hits": [],
+      "deep": {
+        "problem": "从头训练 LLM（或任何新架构模型）代价极高，已有权重生成/知识继承方法要么局限于小视觉模型、固定的模型专属 LoRA adapter，要么依赖手工设计的父-子扩张规则（如层堆叠、宽度扩张），无法为全新架构直接生成可用初始化。论文要回答：能否从一组预训练权重中学会一个以「架构配置」为条件的生成器，为从未见过的架构合成可用的初始化权重（甚至完整模型参数）。",
+        "method": "提出 Config2Weights (C2W)：把预训练 checkpoint 视作以架构配置为条件的权重分布 p(W|A) 的采样。先将异构参数张量 vec 后切成固定长度 K 的 chunk，并配对分层元数据 u=(C_arch, C_layer, C_pos)；用 flat encoder 或带类型边（9 种边：层级包含、attention/MLP 耦合、跨层同角色连续、权重绑定）的 relational graph attention network 生成 chunk 级条件嵌入 c_i。生成侧有两个变体：MAPPER（确定性超网络直接回归 w，L2+余弦损失）与 FLOW（先在权重 chunk 上训练 conditional VAE，再用 InfoNCE 对齐 latent z 与条件 c、用 Barlow Twins 式 L_BT=||Corr(Ũ,Ṽ)−I||_F² 防坍缩，最后在该 latent space 上用 Conditional Flow Matching 学习速度场生成 z 再解码成权重）。推理时只需目标架构配置，无需任何预训练权重。",
+        "key_contributions": [
+          "把 LLM 初始化形式化为权重空间的架构条件生成建模，提出 C2W，可从架构配置生成 LoRA adapter 与 full-model 权重，并能跨到生成器训练时完全未见过的架构族。",
+          "统一的异构权重表示：chunk 化 + 分层结构描述符 (C_arch, C_layer, C_pos) + 类型化架构图的关系图注意力编码，使不同形状/语义的张量进入同一生成空间。",
+          "两阶段生成范式（CVAE 学表示 + Flow Matching 学生成）配合 latent–condition 对比对齐与去相关正则，生成效果系统性优于直接回归的 MAPPER（重建与功能恢复都更好）。",
+          "跨越模态与规模的验证：零样本生成 8 个未见架构的 ManiSkill 机器人策略、LoRA 初始化迁移到被排除的 Llama 家族、从 7.7–28.4M 源模型库初始化 774M GPT-2 与 3B Llama。"
+        ],
+        "sim_benchmarks": [
+          "ManiSkill (PickCube / PushCube / StackCubeEasy，NNiT zoo 的 81 个策略架构)"
+        ],
+        "real_robot": "未做真机实验；唯一机器人实验是在 ManiSkill 仿真中对 NNiT zoo 里 8 个未参与生成器训练的架构（1,928–10,040 参数）零样本生成策略，不做任何 fine-tuning，平均成功率 99.55% / 99.40% / 79.90%。",
+        "datasets": "源模型库为 Hugging Face 公开 checkpoint：Qwen3、Qwen2.5、OLMo、Gemma、SmolLM2、LFM2.5、MobileLLM 等（LoRA 实验 22 模型 × 15 数据集 = 330 adapter，Llama 家族整体留出）；受控实验自训 zoo（GPT-2 风格 7.7–28.4M 在 WikiText-103、Llama 风格 8.4–27.6M）；预训练数据 SlimPajama-6B、FineWeb-Edu、WikiText-2；另有 NNiT 策略 zoo。",
+        "results_headline": "留出 Llama 家族的 LoRA 初始化在 HellaSwag 上比随机初始化终值高 12.35 (1B) / 4.05 (3B) / 1.68 (8B) 个点；GPT-2 Small/Medium/Large 规模迁移后 100 epoch WikiText-2 perplexity 115.8–131.0，远优于 LoGAH 的 454.3–552.2 与随机初始化的 644.2–808.7；8 个未见机器人策略架构零样本成功率 99.55/99.40/79.90%（本地 NNiT 复现 16.95/78.80/2.60）；单一生成器在留出 ARC-Challenge 上超 DnD 三个生成器 9+ 点；Llama-3.2-3B 图条件 C2W 在 0.66B token 时 loss 3.35 vs 随机 3.44。",
+        "baselines": [
+          "Random initialization",
+          "LoGAH",
+          "Drag-and-Drop LLMs (DnD)",
+          "RPG",
+          "Gstack (layer stacking)",
+          "HyperCloning (width expansion)",
+          "NNiT（本地复现）",
+          "C2W 内部对照：MAPPER vs FLOW vs CVAE",
+          "统计匹配 Gaussian / within-tensor shuffle / 谱保持 shuffle 对照"
+        ],
+        "limitations": "算力所限只做到 3B 目标模型和固定预算的预训练；full-model 初始化收益 modest，且对生成变体、预训练语料与 zoo 组成敏感（作者明说换预训练数据后迁移差距变化显著但未刻画）；LoRA 迁移只覆盖一个留出模型族且目标任务是训练中见过的；生成的 checkpoint 零样本质量仍不及完整预训练模型。",
+        "code_release": "论文未开源，未给 URL；原文称 \"The code will be released upon acceptance.\"，所有实验用到的源模型和预训练数据本身均为公开 HF checkpoint / 公开数据集。",
+        "relevance_detail": "主体是 LLM 权重空间生成，但有三条对具身智能直接可用的东西：(1) 架构条件化的超网络/生成器可以绕开「换架构就要重训」的问题——这正好对应跨本体、跨架构策略（不同 VLA backbone、不同 action head 维度、不同自由度）的初始化，4.1 节在 ManiSkill 上零样本生成 8 个未见架构的可用策略是直接证据；(2) Section 3.4.2 的 collapse-avoidance 技巧组合——latent z 与条件 c 的对称 InfoNCE 对齐 + Barlow Twins 式的 Corr(Ũ,Ṽ)→I 正则 + β、λ 退火，对 V3/LWv2 里「JEPA 式 latent 预测中 predictor 忽略 action 条件 / latent 表示坍缩」是可直接借用的配方（w 换成未来 latent、c 换成动作+架构条件）；(3) Appendix I.5 的对照实验结论（统计匹配与谱匹配的 shuffle 都停在 base 精度，收益来自 coordinate-aligned 结构而非边缘矩/谱统计）对判断「latent 预测的增益是否只是分布统计匹配」提供了一个干净的评价范式。",
+        "followup": "重点看 Section 3.4.2（Eq.1–3 的 CVAE+CFM 与 InfoNCE/Barlow Twins 正则）、Section 4.1 的 NNiT ManiSkill 零样本生成策略、以及 Appendix I.5 的统计/谱匹配对照。"
+      }
+    },
+    {
+      "rank": 30,
+      "key": "arxiv:2612.18501",
+      "title": "OpenPhysics-Bench: Measuring Autonomous AI Research at the Frontier of Physics",
+      "title_zh": "OpenPhysics-Bench:测量前沿物理中的自主 AI 研究能力",
+      "score": 5,
+      "bucket": "explore",
+      "domain_fit": 3,
+      "transfer_value": 5,
+      "novelty": 7,
+      "authors": [
+        "Yixiong Chen",
+        "Yue Ma",
+        "Shujia Liang",
+        "Bo Liu",
+        "Yichen Feng",
+        "Xinyi Bai",
+        "Yitong Li",
+        "Xinyang Han",
+        "Yuetai Li",
+        "Cara Li",
+        "Yiyou Sun",
+        "Sunan Xiang",
+        "Weichen Zhang",
+        "Zhuofeng Li",
+        "Bartłomiej Czech",
+        "Xiaoyan Fan",
+        "Huanhai Zhou",
+        "Uday Singh",
+        "Huta Banjade",
+        "Somnath Das",
+        "Kenneth Shum",
+        "Yunlin Peng",
+        "Kangkai Liang",
+        "Jionghao Wang",
+        "Kaouther Tlili",
+        "Liangchen Yan",
+        "Chenzhuo Xue",
+        "Yixian Chen",
+        "Hodjat Mariji",
+        "Yufeng Wang",
+        "Yuan He",
+        "Xiao Huang",
+        "Ke Lin",
+        "Ru Wang",
+        "Jinduo Zhang",
+        "Morteza Ahmadi",
+        "Lakhan Bainsla",
+        "Shizai Chu",
+        "Sergei Dyda",
+        "Paul Escapil-Inchauspé",
+        "Chao Han",
+        "Kangqiao Liu",
+        "Nisha Sheoran",
+        "Khuram Walayat",
+        "Chongyuan Xu",
+        "Saiyang Zhang",
+        "Chengqi Zhang",
+        "Zehong Zhao",
+        "Min Chen",
+        "Xiao Cui",
+        "Chan Li",
+        "Xinge Liu",
+        "Zheng Miao",
+        "Shang Wang",
+        "Fu Xu",
+        "Lida Xu",
+        "Zhongyi Yang",
+        "Allen Zang",
+        "Minhan Gao",
+        "Fubin Yan",
+        "Ruxuan Dong",
+        "Jingxu Xie",
+        "Liheng Lai",
+        "Anthony Qin",
+        "Yifan Wang",
+        "Ted Rothschild",
+        "Anwesha Mishra",
+        "Rudra Bharat",
+        "Muktahal Birring",
+        "Robert S. MacKay",
+        "Radha Poovendran",
+        "Péter Kránitz",
+        "Alan Yuille"
+      ],
+      "source": "hf_papers",
+      "arxiv_id": "2612.18501",
+      "url": "https://arxiv.org/abs/2612.18501",
+      "published": "2026-12-15",
+      "tldr": "构建含 50 个物理研究任务(其中 41 个开放问题)的基准,用程序化验证器与专家审核评估 20 种模型-框架配置共 1200 次自主研究运行,并产出 35 项经独立验证的新结果。",
+      "why": "它给出'最优解未知时如何用程序化验证器度量自主研究进展'的评测范式,对具身智能中开放式任务与自动发现式评测的设计有方法论参考,但与机器人本体关联较弱。",
+      "hits": [
+        "S:hf_curated"
+      ],
+      "deep": {
+        "problem": "当最优解未知时，如何可验证地衡量自主 AI agent 在开放物理科研问题上的进展——即把“科学发现”转化成可程序化判定的里程碑与分数。",
+        "method": "构建 OpenPhysics-Bench：50 个物理任务（41 个开放问题 + 9 个复现任务），覆盖 7 个子领域。每个任务冻结一条来自文献的 research reference，并配一个 programmatic verifier（用精确算术、区间算术、SAT/LRAT 证明、Lean 4 形式化、数值重算等）。评分映射为 L0–L4 五级里程碑（10/15/20/50/100 分），score = min(上限, 任务特定映射 π_T(q))。评测设置 20 个 model–harness 组合，每个任务 6 小时、8 核 CPU、30GB 内存；用领域专家评审（43 位专家、95 份报告）、对抗性 verifier 测试（1,482 条回归用例，其中 1,066 条恶意提交）和研究轨迹审计进行验证。",
+        "key_contributions": [
+          "提出 OpenPhysics-Bench 及“冻结 reference + L0–L4 分级里程碑 + 程序化 verifier”的开放科研评测协议，共 50 个任务、41 个开放问题。",
+          "对 20 个 model–harness 配置、1,200 次自主运行做系统评测：41 个开放问题中 30 个被 agent 超越已有 research reference，12 个达到预设 L4 advance target。",
+          "通过独立复验和文献比对确认 35 个新的物理结果，包括 7 个量子纠错码表条目得到最优距离、严格证明周期性三体轨道的存在性、构造五个等量正电荷具有至少 18 个非退化平衡点（超过 Maxwell 猜想的 16 个）。",
+          "揭示能力瓶颈与效率规律：证明（L3+ 54.0%）和认证计算（58.0%）明显优于构造（36.9%）与优化（37.5%，L4 仅 7.3%）；成本与性能只有中等相关（Spearman ρ=0.43）；78% 的首次改进发生在前 1 小时内。"
+        ],
+        "sim_benchmarks": [
+          "不适用"
+        ],
+        "real_robot": "不适用",
+        "datasets": "不适用",
+        "results_headline": "最高 Full 分 50.9（GPT-6.2 Astra，$84.92/任务），GPT-6.2 Sol 46.8、Claude Fable 5.2 45.9；41 个开放问题中 30 个被 agent 超越已有 research reference，但无任何配置能在单个任务成本低于 $12 时取得 25 分以上。",
+        "baselines": [
+          "20 个 model–harness 配置互相对比（GPT-6.2 Astra 50.9 / GPT-6.2 Sol 46.8 / Fable 5.2 45.9 / Opus 5.5 42.0 / Gemini 4 Neon 41.4 / … / Nemotron 3 Ultra 6.1）",
+          "以论文冻结的 research reference 作为 20 分标准基线（L2）",
+          "以预设 advance target 作为 100 分满分标准线（L4）",
+          "以复现任务检验 agent 能否达到已知结果"
+        ],
+        "limitations": "作者承认，agent 更擅长对已有结果做严格证明和认证计算，不擅长发现新构造和优化，因此能力分布依然偏斜；论文也明说，在低于 100 美元的任务成本下，成本效率仍有很大提升空间。可读出的局限还有：评测大量依赖文献冻结时间点和人工评审（43 位专家），因此难以彻底避免污染；三体 choreography 等个别结果的 novelty 尚未确认；该评测只覆盖可计算验证的物理问题，不涉及实验物理或问题自主提出。",
+        "code_release": "代码已开源：https://github.com/OpenRSI-Foundation/openphysics-bench ；任务集在 HuggingFace 上以 gated 方式发布（OpenPhysics-Bench/openphysics-bench），全部 1,200 条轨迹与专家评审报告公开在 https://openrsi.foundation/openrsi-physics/",
+        "relevance_detail": "这篇论文属于通用 LLM agent 科学能力基准，与 VLA / world model / 机器人学习没有直接交集，domain 相关性很低。唯一可迁移的是评测工程做法：把“未知最优解”问题拆成冻结 reference 加 L0–L4 分级里程碑，让 score=min 上限 截断，并由任务特定、单调的 π_T(q) 映射计分；同时建立 1,482 条（含 1,066 条恶意提交）对抗性 verifier 回归测试，并审计 agent 轨迹（防止 reward hacking 与文献泄漏）。这套做法可直接搬到具身 benchmark 设计上，例如长时程操作或世界模型 rollout 的可验证中间里程碑；也可以参考其“验证器同时充当 agent 研究工具”的双重角色。Section 2.2 的截断式里程碑计分和 Section 3.2 的对抗 verifier 测试最值得抽取复用。",
+        "followup": "重点看 Section 2.2 的里程碑与 π_T(q) 截断计分公式、Section 3.2 的对抗性 verifier 回归测试设计，以及 Figure 7a 按任务类型（proof / certified computation / construction / optimization）划分的成功率分层——这一分层对判断 agent 能力边界有借鉴意义。"
+      }
+    }
+  ]
+}
