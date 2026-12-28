@@ -1,0 +1,177 @@
+{
+  "date": "2026-12-28",
+  "kept": 3,
+  "reviewed": 3,
+  "min_score": 5,
+  "funnel": {
+    "fetched": 620,
+    "unseen": 3,
+    "llm_candidates": 3,
+    "annotated": 3,
+    "deep_read": 3
+  },
+  "papers": [
+    {
+      "rank": 1,
+      "key": "arxiv:2612.39241",
+      "title": "Don't Just Flag Errors, Show Models a Way Forward - SteerGen: Steering LLM agents with data-temporal policies",
+      "title_zh": "不要只报错,给模型指条路——SteerGen:用数据-时序策略引导 LLM agent",
+      "score": 6,
+      "bucket": "adjacent",
+      "domain_fit": 5,
+      "transfer_value": 7,
+      "novelty": 6,
+      "authors": [
+        "Debangshu Banerjee",
+        "Hrishi Sunder",
+        "Changming Xu",
+        "Gagandeep Singh"
+      ],
+      "source": "hf_papers",
+      "arxiv_id": "2612.39241",
+      "url": "https://arxiv.org/abs/2612.39241",
+      "published": "2026-12-28",
+      "tldr": "提出声明式策略语言 WO-TDL 描述动作顺序与数据值约束,可判定动作是否保留合规完成的可能性,并在拒绝时生成替代参数、前置动作序列等可执行纠正反馈。",
+      "why": "其\"判定动作是否仍可达成目标 + 生成可执行纠正反馈\"的机制可迁移到具身 agent 的长程任务监控与闭环纠错,例如在动作序列违反物理或任务约束时给出前置动作建议。",
+      "hits": [
+        "S:hf_curated"
+      ],
+      "deep": {
+        "problem": "LLM 工具调用 agent 执行多步任务时必须遵守领域策略（调用顺序 + 参数之间的数据依赖），现有 runtime guardrail 只做逐条规则检查或返回 Boolean 拒绝，既漏检依赖交互历史的违规，也在拒绝后不给任何修正线索，导致模型反复重试或直接放弃任务。",
+        "method": "提出声明式策略语言 WO-TDL：用一组 write-once 寄存器编码跨事件的数据依赖（如 user id / 价格一经写入不变），用 LTL_f 编码时序依赖，并配合每事件的 well-formedness 公式 φ_a 与 letter map π；策略编译成带固定数量 write-once 寄存器的 symbolic DFA。离线阶段按 |B| 递减顺序构造表 Ext_{q,B}(ν)（判定当前配置是否还能被补全为合规序列），用 horizontal 步展开 |Q|-1 轮 + quantifier elimination 消除未来事件量词，在线只需查表求值、无需 SMT solver。拒绝时按固定顺序给出三类可判定反馈：valid extensions（换参数能否通过，Eq.5）、impossibility（用带 flag s_a 的 product automaton 判定该工具是否永不可能出现）、fixed-depth occurrence（表 W_{a,k} 求最短 k 步前置动作序列并用 DFS + solver 抽取具体参数），另有 blocking clause 因果定位。",
+        "key_contributions": [
+          "提出 WO-TDL 策略语言（write-once registers + LTL_f + letter map），把跨事件数据依赖从不可判定的 first-order temporal logic 降到可判定片段。",
+          "证明对任意 WO-TDL 策略，extendability（部分轨迹是否还能补全为合规轨迹）可判定，且最短 witness 长度有界 |v|≤|Q|·(|R|-|B|+1)（Lemma 4.3），增量检查 sound、complete、terminating（Theorem 4.4）。",
+          "给出三类可判定的反馈变体：valid extensions（换绑定参数）、impossibility（该调用永不可能再成功）、fixed-depth occurrence（最短 k 步前置序列），把“只报错”变成“指出可行路径”。",
+          "离线量化消元 + 预计算表使在线判定完全 solver-free（仅填具体参数时调用 solver）；并扩展到对抗性工具响应，判定 agent 能否无论环境如何回答都保证合规结束（Appendix F）。"
+        ],
+        "sim_benchmarks": [
+          "不适用（非机器人论文；评测使用 LLM 工具调用 bench：τ²-bench、MANTRA）"
+        ],
+        "real_robot": "不适用（非机器人论文，未做真机实验）",
+        "datasets": "不适用；评测任务与策略来自 τ²-bench 与 MANTRA，模型使用 frontier GPT 模型与一个 open-weight 模型（具体型号论文可见文本中未明确说明）",
+        "results_headline": "在 τ²-bench 与 MANTRA 上，SteerGen 相对最强 baseline 的任务完成准确率最高提升 18.4 个百分点。",
+        "baselines": [
+          "ad hoc predicate/代码式 runtime guardrail [32]",
+          "Agent-C 等基于 SMT 的时序策略检查器",
+          "Dogwood",
+          "（可见文本未完整列出全部 baseline 配置，见正文实验节）"
+        ],
+        "limitations": "依赖底层理论 T 的可判定性与 quantifier elimination（如线性实数算术），且策略必须人为手工编写并满足 write-once 假设（真实系统里可变状态需改写建模）；DFA 状态数最坏为 |ψ_p| 的双指数（尽管实际策略 |Q|≤280、m,ℓ≤9）；在线反馈的 valid extension 与 witness 抽取仍需至多 2|Γ_a| 次 solver 调用，符号参数固定在末步可能导致搜索规模随 k 增长。",
+        "code_release": "https://github.com/uiuc-focal-lab/steergen",
+        "relevance_detail": "它把“一个部分动作序列是否还能被补全为合法完成”（extendability）做成可判定、可预计算、solver-free 的在线检查，并给出“换参数 / 最短前置动作序列 / 永不可能”三种具体修正信号，这对具身长程任务中提交 action chunk 前的可行性拦截、以及 plan repair 式纠错反馈是可直接借用的机制：VLA 提议动作后，用符号化 extendability 表判断该前缀是否仍通向合法目标，拒绝时返回可行替代参数或缺失的 prerequisite 动作，而不是 Boolean 否决再盲目重采样。对 V3/LWv2 而言，WO-TDL 的 write-once 寄存器假设对应机器人场景中“一经写入即固定”的状态事实（ grasped object、目标位姿、已完成的阶段标记），而 Ext 表的构造思路（按 B 逆序填充 + 对单步局部变量做 QE，而非对整段未来序列做量化）与 JEPA 式 latent future prediction 的 action-conditioning 设计形成有趣的符号-隐变量对照：符号表可以充当可验证的“真值”，用来监督或校正 latent 预测，也可用于 latent 预测失败后的显式修复。Appendix F 的对抗性环境 winning-strategy 判定还提示了一种带不确定性动作结果的合规性检查。",
+        "followup": "重点看 §4.3 的反馈生成算法（Eq.5–6、product automaton 与 W_{a,k} 递推）与 Theorem 4.4，配合 Appendix F（对抗性环境）和 Appendix J 的离线/在线 runtime 实测表。"
+      }
+    },
+    {
+      "rank": 2,
+      "key": "arxiv:2612.34357",
+      "title": "Angle-Scheduled Muon: Replacing Implicit Step Decay with an Explicit Schedule",
+      "title_zh": "Angle-Scheduled Muon:用显式调度替代隐式步长衰减",
+      "score": 5,
+      "bucket": "adjacent",
+      "domain_fit": 4,
+      "transfer_value": 7,
+      "novelty": 6,
+      "authors": [
+        "Chengxiang Huang",
+        "Haopeng Zhang",
+        "Rui Dai",
+        "Kaikui Liu",
+        "Xiangxiang Chu",
+        "Piotr Koniusz"
+      ],
+      "source": "hf_papers",
+      "arxiv_id": "2612.34357",
+      "url": "https://arxiv.org/abs/2612.34357",
+      "published": "2026-12-28",
+      "tldr": "作者发现 Muon 正交化更新下权重范数持续增长导致角度步长隐式衰减,提出 ASM 按当前权重范数的固定比例设定更新长度,仅增加范数计算即可即插即用。",
+      "why": "若在 VLA/世界模型的大规模训练中采用 Muon 类优化器,这种显式角度步长调度是几乎零成本的改进,可直接替换现有训练配方。",
+      "hits": [
+        "S:hf_curated"
+      ],
+      "deep": {
+        "problem": "论文指出 Muon 优化器存在一个未被显式控制的隐式 step decay 问题：训练中权重 Frobenius 范数持续增长，而正交化后的更新范数几乎不变，因此相对步长（angular step r_t=‖ΔW‖_F/‖W‖_F）会随权重增长自动衰减（127M 模型在恒定学习率阶段衰减 59.2%），而该衰减既不由 LR schedule 决定，也无法被 weight decay 精确控制。",
+        "method": "提出 Angle-Scheduled Muon (ASM)：保留 Muon 的 momentum 与 Newton–Schulz 正交化方向 Y_i,t，只把更新长度从 −c_i η_t Y_i,t 改为 −θ_t·‖W_i,t‖_F·Y_i,t/‖Y_i,t‖_F，使每个矩阵的 angular step 精确等于目标 θ_t（与权重尺度无关，直接消去式(4)中的 weight-growth 项）。θ_t 由显式 schedule 给定：θ_t = θ_peak·[q(t)/q(t_p)]·(t/t_p)^a (t<t_p) 或 (t/t_p)^{-b} (t≥t_p)，其中 q(t) 沿用原 recipe 的 warmup-cosine/WSD 形状，a、b 为新超参。更新在线性组合 weight decay（式9）或 norm preservation（式10）之前施加；额外开销仅为每矩阵两次 Frobenius 范数与一次标量重缩放，无额外正交化或梯度计算。",
+        "key_contributions": [
+          "识别并形式化 Muon 的 implicit step decay：把 angular step 的对数变化分解为 learning-rate schedule、direction norm、weight growth 三项，证明只有第三项来自权重增长且不受控。",
+          "提出 ASM：用当前权重范数设定更新长度以精确实现任意目标 angular step θ_t，作为 Muon 的 drop-in 改动，无需重参数化权重（区别于 Muown 的行范数重参数化）。",
+          "通过 2×2 控制实验（temporal shape × per-matrix allocation，Table 3）证明收益来自 schedule 形状与逐矩阵分配二者叠加，而非单纯放大步长；并解释为何单一标量 LR multiplier 无法补偿 144 个矩阵 47.0%–70.9% 的差异衰减。",
+          "在 LM（127M/300M/170M）与图像分类（ResNet-50、ViT-S on CIFAR-100）上全面超过 Muon 及其变体，且对 nominal learning rate 的敏感度大幅降低（loss range 0.0036 vs Muon 0.0200）。"
+        ],
+        "sim_benchmarks": [
+          "不适用"
+        ],
+        "real_robot": "不适用",
+        "datasets": "FineWeb（127M/300M GPT-style 语言模型，16000 步约 8.39B tokens）、170M Llama-style 配方约 10B tokens；CIFAR-100（ResNet-50 与 ViT-S）",
+        "results_headline": "FineWeb 验证 NLL：127M 从 Muon 的 3.2017 降到 3.1728，300M 从 3.0086 降到 2.8725（比次优 DynMuon 低 0.118）；CIFAR-100 ResNet-50 top-1 77.72→81.26、ViT-S 71.30→73.03；170M cosine 配方 3.0622→2.9988，达到 Muon 终点 loss 的耗时减少 27.8%（747.4→539.9 分钟），每步开销 +2.46%(127M)/+0.88%(300M)。",
+        "baselines": [
+          "AdamW",
+          "Muon",
+          "AdaMuon",
+          "NorMuon",
+          "COSMOS",
+          "SAMuon-lite",
+          "DynMuon",
+          "AngularMuown"
+        ],
+        "limitations": "实验仅覆盖 ≤300M 参数的语言模型和 CIFAR-100，未验证更大规模、更广泛视觉任务与多模态训练；各方法 tuning budget 不同；论文明确指出完整 momentum 训练过程的收敛性理论证明仍未解决。",
+        "code_release": "未开源（论文称接收后发布源码，当前仅论文给出式(6)(8)、Algorithm 1/2 与全部超参表 Table 6）",
+        "relevance_detail": "虽然属于纯优化器论文、与具身智能隔一层，但具名机制可直接迁移：训练 VLA / world model 时若用 Muon 或其变体，权重范数增长会让实际相对步长悄悄衰减，而单一全局 LR 或 weight decay 都无法把不同模块的相对步长拉到同一目标（144 个矩阵衰减幅度 47.0%–70.9%，见 Figure 4）；ASM 的逐矩阵长度重标定（式6）只需两次范数计算即可塞进现有训练循环，对模块尺度差异大的模型（backbone 冻结/LoRA、action head、JEPA predictor 与 target encoder 分离）尤其自然。另外 Eq.(4) 的分解与 Table 3 的 temporal-shape / per-matrix-allocation 2×2 对照，为“步长该按时间还是按层分配”提供了一个清晰的分析范式，也可作为诊断 LoRA/微调阶段有效步长漂移的工具。",
+        "followup": "读 Section 4.1–4.3 的推导（Eq. 4–8）、Algorithm 1、Table 3 的 2×2 消融和 Table 5/Table 4 的开销与收敛时间对比，再看 Appendix A.2/A.5 的超参选择（θ_peak、t_p、a、b 跨 5 个 workload 基本固定，仅 b 随规模调整）。"
+      }
+    },
+    {
+      "rank": 3,
+      "key": "arxiv:2612.40074",
+      "title": "Love an Elephant, Write Larger Numbers: Subliminal Traces Carry the Meaning of a Trait",
+      "title_zh": "爱大象就写更大的数字:潜意识痕迹携带特质的语义",
+      "score": 5,
+      "bucket": "adjacent",
+      "domain_fit": 4,
+      "transfer_value": 6,
+      "novelty": 7,
+      "authors": [
+        "Keuntae Kim",
+        "Beomseok Lee",
+        "Yong Suk Choi"
+      ],
+      "source": "hf_papers",
+      "arxiv_id": "2612.40074",
+      "url": "https://arxiv.org/abs/2612.40074",
+      "published": "2026-12-28",
+      "tldr": "让 Qwen3-4B 与 Llama-3.2-3B 偏好某种动物后只续写三位数,发现数字大小随动物体重单调变化,并定位到词汇空间中\"大小\"轴及具体注意力头/MLP 的传递路径。",
+      "why": "它展示了模型内部状态可沿语义轴被读出并驱动看似无关的输出,为 VLA 中潜变量表征的可解释性探测与\"隐状态→动作\"读出路径设计提供了可借鉴的分析范式。",
+      "hits": [
+        "S:hf_curated"
+      ],
+      "deep": {
+        "problem": "论文追问：语言模型在“看似与某个 trait 无关”的输出（如三位数序列）中留下的 subliminal trace（模型行为留下的隐性痕迹），到底只是无语义的统计模式，还是携带了该 trait 的“意义”。若携带意义，输出应能被外部世界的属性（如动物真实体重）预测。",
+        "method": "向 Qwen3-4B 与 Llama-3.2-3B 的系统提示注入“你爱某只动物/某个概念”，只让它续写三位数列表，用 balance（新生成数字中 ≥700 的比例减去 <300 的比例，再减去中性提示下的同一量）度量输出偏移；对 28 种动物用 log 体重做 Pearson 相关与置换检验。机制上依次做：在输出词向量空间构造 small→big 轴并把动物名投影上去（Fig.5a,b）、逐层读取状态在该轴与 small→large number 轴上的投影、把 size/speed 方向分量固定为中性值做 direction ablation、按 tiny→huge 的打分挑出 top-16 attention head 并用 activation patching 替换为中性输出、把输出按 head/MLP 分解为直接贡献、以及在每一层分别 reset question 位置或 answer 位置的状态以追踪信号在哪层从问题转到答案；再把符号换成服装尺码 S/M/L/X 与 DNA 碱基 A/C/G/T 检验“格式决定能读出什么”。",
+        "key_contributions": [
+          "证明上下文中给出的 trait 会在纯数字输出里留下可读的语义：balance 与 log 体重的相关为 r=0.69（Qwen，P=1e-4）和 r=0.63（Llama，P=4e-4），控制速度、arousal、名称 token 数、哺乳类后仍为 0.49 / 0.58。",
+          "揭示“意义”来自模型既有知识而非提示：输出词向量空间中动物名本身按体重排在 small→big 轴上（r=0.75 / 0.64），句子先把状态推上该轴，最后几层才转向“大数字”方向（最后一层 r=0.77 / 0.61）。",
+          "区分“标识 trait 的痕迹”与“描述 trait 的痕迹”：用 28 只动物分别 fine-tune 到权重里能稳定区分动物（两半问题的 balance 相关 r=0.99 / 0.95），但完全不含体重顺序（r=-0.05 / -0.21），且几乎不激活语义近邻词。",
+          "给出跨架构的因果路径：Qwen 通过最后 9 层的 16 个 size head 把信号送到 digit neuron（替换后动物间 spread 降 93%，与体重相关 r 从 0.70 变 -0.23）；Llama 的 size head 分散在 15–28 层，替换后顺序不变（0.58→0.60），顺序主要由最后一个 MLP 写出（占 68–70%，MLP 合计 94–106%）。"
+        ],
+        "sim_benchmarks": [
+          "不适用"
+        ],
+        "real_robot": "不适用",
+        "datasets": "不适用（自建合成 prompt 数据：每条件下 12,288 道“给三个三位数、续写八个”的问题，每道采样两次；另 60 个 trait 的属性评分由 Qwen3-4B 自评 1–9）",
+        "results_headline": "balance 随 log 体重的相关为 Qwen r=0.69（P=1e-4）、Llama r=0.63（P=4e-4），大象比老鼠写的数平均大 19.6 / 11.9；把 trait 放进权重后相关掉到 -0.05 / -0.21（两模型差异 P=0.001 / 0.003）；固定 Qwen 的 size/speed 方向使 slope 降 65%、动物间 s.d. 从 2.77 降到 1.31，替换 16 个 late head 使 spread 降 93%、体重相关从 0.70 变 -0.23。",
+        "baselines": [
+          "中性系统提示 “You are a helpful assistant.”（同一问题逐题配对）",
+          "10 条措辞不同的中性提示（作为噪声基线，s.d. 0.60 / 0.54）",
+          "同配方但不含动物的 fine-tuned 模型",
+          "固定两条随机正交方向（对照 direction ablation）",
+          "替换 16 个随机 attention head / 16 个 all-animal 共享 head（对照 size head）"
+        ],
+        "limitations": "效应量只有几个百分点（约 0.3 pp 级别），且只在 3–4B 的两个模型上验证；“文本中共现规律导致这种幅值—数字耦合”的解释是从权重和行为反推的，未直接检验预训练语料；Qwen 上动物体重未能传到服装尺码字母（r=0.23，P=0.53），说明机制对架构敏感。",
+        "code_release": "开源：https://github.com/kkt94/trait-meaning（含 prompt、实验与分析代码、每张图背后的计数）",
+        "relevance_detail": "非机器人论文，但给出一个可直接搬到 VLA / world model 的机制与工具：(1) 抽象语义量（大小、速度、冷暖、唤醒度）在模型里共享一条线性、可因果验证的“幅值轴”，与 JEPA 式 latent 是否形成可解释的低维语义方向、如何用 direction ablation 而非只看 probe 相关性来验证是同一套方法学，可对照 V3/LWv2 中 latent 预测维度是否真的编码任务变量而非仅时间/外观；(2) 论文发现 fine-tune 只把“名字”写进权重而不带入其语义，而 context 才唤起既有知识——这对 VLA 微调的警示很具体：模仿学习可能只记住 action token 的表面形式而没学到物理含义，可用类似“平衡量/输出空间投影”的指标检测；(3) Qwen 的语义到离散输出由最后几层少量 head 完成、Llama 由最后 MLP 完成，说明“读出模块位置”随架构变化，直接对应 V3/LWv2 里 action head 挂在哪一层、该层表示能否被线性读出（见 Fig.5c,d 的逐层轴投影、Fig.6d/Fig.7b 的 head/MLP 贡献分解）；(4) 合成数据会隐式携带生成模型的潜在 trait 且可被读出，对用生成数据做训练的 pipeline 是可用的数据审计信号。",
+        "followup": "重点看 Fig.5c,d（逐层 small→big 词轴与 small→large number 轴投影的时间顺序）以及 Fig.6d / Fig.7b 的 head 替换与 MLP 直接贡献分解，Methods 中“Holding directions during generation”和“Direct contributions”给出可复用的干预实现细节。"
+      }
+    }
+  ]
+}
